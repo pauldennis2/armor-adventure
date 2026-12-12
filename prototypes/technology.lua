@@ -201,7 +201,7 @@ if mods["panglia_planet"] then
       icon             = "__base__/graphics/technology/battery-mk2-equipment.png",
       icon_size        = 256,
       prerequisites    = {"forge-promethium-armor"},
-      research_trigger = {type = "mine-entity", entity = "panglia-essence-node"},
+      research_trigger = {type = "mine-entity", entities = {"panglia-essence-node"}},
       effects = {
         {type = "unlock-recipe", recipe = "panglia-seed-of-speedy-universe"},
         {type = "unlock-recipe", recipe = "panglia-speed-incubation"},
@@ -253,7 +253,7 @@ data:extend({
     icon             = "__base__/graphics/icons/heavy-armor.png",
     icon_size        = 64,
     prerequisites    = {"mech-armor-mk2"},
-    research_trigger = {type = "mine-entity", entity = "big-demolisher-remains"},
+    research_trigger = {type = "mine-entity", entities = {"big-demolisher-remains"}},
     effects = {},
   },
   {
@@ -375,7 +375,7 @@ data:extend({
     icon             = "__base__/graphics/technology/radar.png",
     icon_size        = 256,
     prerequisites    = {"armor-adventure-aquilo"},
-    research_trigger = {type = "mine-entity", entity = "aquilo-signal-source"},
+    research_trigger = {type = "mine-entity", entities = {"aquilo-signal-source"}},
     effects          = {
       {type = "unlock-recipe", recipe = "aquilo-elevator-shaft"},
     },
@@ -386,7 +386,7 @@ data:extend({
     icon             = "__base__/graphics/technology/military.png",
     icon_size        = 256,
     prerequisites    = {"armor-adventure-nauvis"},
-    research_trigger = {type = "mine-entity", entity = "gigantoid-remains"},
+    research_trigger = {type = "mine-entity", entities = {"gigantoid-remains"}},
     effects = {
       {type = "unlock-recipe", recipe = "nauvis-armor-piece"},
     },
@@ -421,7 +421,7 @@ data:extend({
     icon             = "__space-age__/graphics/icons/cryogenic-science-pack.png",
     icon_size        = 64,
     prerequisites    = {"aquilo-scanning-complete"},
-    research_trigger = {type = "mine-entity", entity = "vault-card-reader"},
+    research_trigger = {type = "mine-entity", entities = {"vault-card-reader"}},
     effects          = {
       {type = "unlock-recipe", recipe = "cryovault-access-card"},
       {type = "unlock-recipe", recipe = "thermodynamic-regulator"},
@@ -498,14 +498,14 @@ if mods["planet-rabbasca"] then
       icon             = "__base__/graphics/technology/military.png",
       icon_size        = 256,
       prerequisites    = {"armor-adventure-rabbasca"},
-      research_trigger = {type = "mine-entity", entity = "ancient-rabbits-foote"},
+      research_trigger = {type = "mine-entity", entities = {"ancient-rabbits-foote"}},
       effects          = {},
     },
     {
       type = "technology",
       name = "personal-warp-pylon",
-      icon = "__base__/graphics/technology/personal-roboport-equipment.png",
-      icon_size = 256,
+      icon = "__rabbasca-assets__/graphics/by-hurricane/conduit-icon.png",
+      icon_size = 64,
       prerequisites = {"conquer-the-vault", "interplanetary-construction-1"},
       unit = {
         count = 10000,
@@ -524,6 +524,7 @@ if mods["planet-rabbasca"] then
       },
       effects = {
         {type = "unlock-recipe", recipe = "personal-warp-pylon-equipment"},
+        {type = "unlock-recipe", recipe = "personal-warp-pylon-quality-upgrade"},
       },
     },
   })
@@ -562,7 +563,7 @@ if mods["castra-prime"] then
       icon             = "__base__/graphics/technology/uranium-ammo.png",
       icon_size        = 256,
       prerequisites    = {"castra-simulac-investigation"},
-      research_trigger = {type = "mine-entity", entity = "simulac-core-remains"},
+      research_trigger = {type = "mine-entity", entities = {"simulac-core-remains"}},
       effects = {
         {type = "unlock-recipe", recipe = "personal-combat-roboport"},
         {type = "unlock-recipe", recipe = "personal-combat-roboport-distractor"},

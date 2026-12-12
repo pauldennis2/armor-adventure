@@ -104,7 +104,7 @@ local function grant_token(surface, cx, cy, radius, token_name, recipe_name, qua
     for _, proc in ipairs(procs) do
         local recipe = proc.get_recipe()
         if recipe and recipe.name == recipe_name then
-            local inv = proc.get_inventory(defines.inventory.assembling_machine_input)
+            local inv = proc.get_inventory(defines.inventory.crafter_input)
             if inv then
                 local has_token = false
                 for i = 1, #inv do

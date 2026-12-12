@@ -434,7 +434,7 @@ local function complete_elevator(state)
     local pos     = ent.position
 
     -- Spill unconsumed inputs so the player doesn't lose materials
-    local inv = ent.get_inventory(defines.inventory.assembling_machine_input)
+    local inv = ent.get_inventory(defines.inventory.crafter_input)
     if inv and inv.valid then
         for _, item in pairs(inv.get_contents()) do
             surface.spill_item_stack{position = pos, stack = item, enable_looted = true}

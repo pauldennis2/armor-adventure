@@ -1257,7 +1257,9 @@ create_personal_warp_pylon = function(player)
   if not pylon then return end
   storage.personal_warp_pylons[player.index]    = pylon
   storage.personal_warp_pylon_pos[player.index] = {x = player.position.x, y = player.position.y}
-  remote.call("rabbasca_warp_pylons", "register_pylon", pylon)
+  if remote.interfaces["rabbasca_warp_pylons"] then
+    remote.call("rabbasca_warp_pylons", "register_pylon", pylon)
+  end
 end
 
 sync_personal_warp_pylon = function(player)

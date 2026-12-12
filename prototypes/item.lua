@@ -416,7 +416,8 @@ if mods["planet-rabbasca"] then
     {
       type                      = "item",
       name                      = "personal-warp-pylon-equipment",
-      icon                      = "__base__/graphics/icons/roboport.png",
+      icon                      = "__rabbasca-assets__/graphics/by-hurricane/conduit-icon.png",
+      icon_size                 = 64,
       place_as_equipment_result = "personal-warp-pylon-equipment",
       subgroup                  = "armor-adventure-equipment",
       order                     = "f[personal-warp-pylon-equipment]",

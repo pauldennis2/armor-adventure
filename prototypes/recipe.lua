@@ -11,7 +11,7 @@ data:extend({
     name            = "mech-armor-mk2",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "mech-armor",                   amount = 1},
       {type = "item", name = "bio-interface",                amount = 1},
@@ -27,7 +27,7 @@ data:extend({
     name            = "promethium-armor-chassis",
     enabled         = false,
     energy_required = 30,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "demolisher-heart-fragment-large", amount = 3},
       {type = "item", name = "steel-plate",                     amount = 200},
@@ -73,32 +73,32 @@ data:extend({
   {
     type                = "recipe",
     name                = "demolisher-heart-fragment-large-recycling",
-    category            = "recycling",
+    categories          = {"recycling"},
     enabled             = true,
     hidden              = true,
     energy_required     = 0.1,
     allow_decomposition = false,
     ingredients         = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1}},
-    results             = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1, probability = 0.25}},
+    results             = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1, independent_probability = 0.25}},
   },
   -- Recycling: small fragment → itself at 25%.
   {
     type                = "recipe",
     name                = "demolisher-heart-fragment-small-recycling",
-    category            = "recycling",
+    categories          = {"recycling"},
     enabled             = true,
     hidden              = true,
     energy_required     = 0.1,
     allow_decomposition = false,
     ingredients         = {{type = "item", name = "demolisher-heart-fragment-small", amount = 1}},
-    results             = {{type = "item", name = "demolisher-heart-fragment-small", amount = 1, probability = 0.25}},
+    results             = {{type = "item", name = "demolisher-heart-fragment-small", amount = 1, independent_probability = 0.25}},
   },
   {
     type            = "recipe",
     name            = "promethium-armor-electronics",
     enabled         = false,
     energy_required = 60,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "charged-lightning-gem",  amount = 1},
       {type = "item", name = "superconductor",         amount = 100},
@@ -114,7 +114,7 @@ data:extend({
     name            = "regenerative-plating",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "energy-shield-equipment", amount = 1},
       {type = "item", name = "steel-plate", amount = 10},
@@ -127,7 +127,7 @@ data:extend({
     hidden          = true,
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "construction-robot", amount = 5},
       {type = "item", name = "steel-chest",        amount = 1},
@@ -139,7 +139,7 @@ data:extend({
     name            = "personal-beacon-equipment",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "beacon",      amount = 1},
       {type = "item", name = "steel-plate", amount = 10},
@@ -151,7 +151,7 @@ data:extend({
     name            = "pocket-dimension-generator",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "fusion-reactor-equipment", amount = 1},
       {type = "item", name = "steel-plate",              amount = 5},
@@ -178,7 +178,7 @@ data:extend({
     name            = "bio-interface",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "pentapod-tissue-samples", amount = 5},
       {type = "item", name = "electronic-circuit",      amount = 55},
@@ -193,7 +193,7 @@ data:extend({
     hidden             = true,
     enabled            = true,
     energy_required    = 1,
-    category           = "harvesting",
+    categories         = {"harvesting"},
     allow_productivity = true,
     allow_quality      = true,
     ingredients        = {{type = "item", name = "enemy-biomass",          amount = 1}},
@@ -205,7 +205,7 @@ data:extend({
     hidden          = true,
     enabled         = false,
     energy_required = 5,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "iron-plate", amount = 1},
     },
@@ -261,7 +261,7 @@ if mods["Moshine"] then
     name            = "personal-tesla-turret",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "personal-laser-defense-equipment", amount =  1},
       {type = "item", name = "tesla-turret",                     amount =  1},
@@ -279,7 +279,7 @@ if mods["panglia_planet"] then
     {
       type               = "recipe",
       name               = "panglia-seed-of-speedy-universe",
-      category           = "crafting-with-fluid",
+      categories         = {"crafting-with-fluid"},
       enabled            = false,
       energy_required    = 60,
       allow_productivity = false,
@@ -296,7 +296,7 @@ if mods["panglia_planet"] then
     {
       type               = "recipe",
       name               = "panglia-speed-incubation",
-      category           = "cosmic_incubator",
+      categories         = {"cosmic_incubator"},
       enabled            = false,
       energy_required    = 300,
       allow_productivity = false,
@@ -317,7 +317,7 @@ if mods["panglia_planet"] then
     name            = "personal-time-stopper",
     enabled         = false,
     energy_required = 10,
-    category        = "armor-forging",
+    categories      = {"armor-forging"},
     ingredients = {
       {type = "item", name = "battery-mk2-equipment", amount = 2},
       {type = "item", name = "panglia-refined-speed", amount = 3},
@@ -334,7 +334,7 @@ if mods["Moshine"] then
     name            = "unstable-magnetized-data-core",
     enabled         = false,
     energy_required = 120,
-    category        = "metallurgy",
+    categories      = {"metallurgy"},
     ingredients = {
       {type = "item",  name = "datacell-raw-data", amount = 25},
       {type = "fluid", name = "molten-iron",       amount = 500},
@@ -351,34 +351,32 @@ if mods["Moshine"] then
     {
       type                      = "recipe",
       name                      = "deosil-motion-data",
-      category                  = "data-processing",
+      categories                = {"data-processing"},
       hide_from_player_crafting = true,
       enabled                   = true,
       energy_required           = 30,
       allow_productivity        = false,
       auto_recycle              = false,
-      reset_freshness_on_craft  = true,
       ingredients = {
         {type = "fluid", name = "raw-data",          amount = 100},
         {type = "item",  name = "deosil-scan-token", amount = 1},
       },
-      results = {{type = "item", name = "deosil-motion-data", amount = 1}},
+      results = {{type = "item", name = "deosil-motion-data", amount = 1, reset_freshness_on_craft = true}},
     },
     {
       type                      = "recipe",
       name                      = "widdershins-motion-data",
-      category                  = "data-processing",
+      categories                = {"data-processing"},
       hide_from_player_crafting = true,
       enabled                   = true,
       energy_required           = 30,
       allow_productivity        = false,
       auto_recycle              = false,
-      reset_freshness_on_craft  = true,
       ingredients = {
         {type = "fluid", name = "raw-data",               amount = 100},
         {type = "item",  name = "widdershins-scan-token", amount = 1},
       },
-      results = {{type = "item", name = "widdershins-motion-data", amount = 1}},
+      results = {{type = "item", name = "widdershins-motion-data", amount = 1, reset_freshness_on_craft = true}},
     },
     -- Combines simultaneous deosil + widdershins motion data onto a blank datacell.
     -- Requires both data types to arrive within their 1-second spoil window,
@@ -386,7 +384,7 @@ if mods["Moshine"] then
     {
       type                      = "recipe",
       name                      = "vortex-data-card",
-      category                  = "data-processing",
+      categories                = {"data-processing"},
       hide_from_player_crafting = true,
       enabled                   = true,
       energy_required           = 90,
@@ -409,7 +407,7 @@ if mods["castra-prime"] then
       name            = "personal-combat-roboport",
       enabled         = false,
       energy_required = 10,
-      category        = "armor-forging",
+      categories      = {"armor-forging"},
       ingredients = {
         {type = "item", name = "defender-capsule",               amount = 200},
         {type = "item", name = "combat-roboport",                amount = 1},
@@ -426,7 +424,7 @@ if mods["castra-prime"] then
       name            = "personal-combat-roboport-distractor",
       enabled         = false,
       energy_required = 10,
-      category        = "armor-forging",
+      categories      = {"armor-forging"},
       ingredients = {
         {type = "item", name = "distractor-capsule",             amount = 200},
         {type = "item", name = "combat-roboport",                amount = 1},
@@ -443,7 +441,7 @@ if mods["castra-prime"] then
       name            = "personal-combat-roboport-destroyer",
       enabled         = false,
       energy_required = 10,
-      category        = "armor-forging",
+      categories      = {"armor-forging"},
       ingredients = {
         {type = "item", name = "destroyer-capsule",              amount = 200},
         {type = "item", name = "combat-roboport",                amount = 1},
@@ -479,7 +477,7 @@ if mods["planet-rabbasca"] then
       name            = "personal-warp-pylon-equipment",
       enabled         = false,
       energy_required = 10,
-      category        = "armor-forging",
+      categories      = {"armor-forging"},
       ingredients = {
         {type = "item", name = "rabbasca-warp-pylon",  amount = 2},
         {type = "item", name = "rabbasca-energetic-concrete", amount = 100},
@@ -488,6 +486,21 @@ if mods["planet-rabbasca"] then
       },
       results = {{type = "item", name = "personal-warp-pylon-equipment", amount = 1}},
     },
+    {
+      type               = "recipe",
+      name               = "personal-warp-pylon-quality-upgrade",
+      enabled            = false,
+      energy_required    = 60,
+      categories         = {"crafting"},
+      allow_productivity = false,
+      allow_quality      = true,
+      auto_recycle       = false,
+      ingredients = {
+        {type = "item", name = "rabbasca-warp-pylon", amount = 1},
+        {type = "item", name = "rabbasca-warp-core",  amount = 5},
+      },
+      results = {{type = "item", name = "rabbasca-warp-pylon", amount = 1}},
+    },
     -- Crafted at the Armor Forging Station after researching armor-adventure-rabbasca.
     -- Consumed by the vault-entry-extraction recipe in the vault-crafter.
     {
@@ -495,7 +508,7 @@ if mods["planet-rabbasca"] then
       name            = "vault-excavation-key",
       enabled         = false,
       energy_required = 30,
-      category        = "armor-forging",
+      categories      = {"armor-forging"},
       ingredients = {
         {type = "item", name = "vault-security-key",    amount = 5},
         {type = "item", name = "processing-unit",       amount = 10},
@@ -508,7 +521,7 @@ if mods["planet-rabbasca"] then
     {
       type            = "recipe",
       name            = "vault-entry-extraction",
-      category        = "rabbasca-vault-extraction",
+      categories      = {"rabbasca-vault-extraction"},
       enabled         = false,
       energy_required = 60,
       ingredients = {
@@ -539,7 +552,7 @@ data:extend({{
   name               = "nauvis-armor-piece",
   enabled            = false,
   energy_required    = 30,
-  category           = "armor-forging",
+  categories         = {"armor-forging"},
   allow_productivity = true,
   ingredients = {
     {type = "item", name = "gigantic-chitinous-shell", amount = 1},
@@ -555,7 +568,7 @@ data:extend({{
   name               = "cryovault-access-card",
   enabled            = false,
   energy_required    = 300,
-  category           = "advanced-crafting",
+  categories         = {"advanced-crafting"},
   subgroup           = "armor-adventure-materials",
   allow_productivity = true,
   icon               = "__base__/graphics/icons/electronic-circuit.png",
@@ -578,7 +591,7 @@ data:extend({{
   name               = "thermodynamic-regulator",
   enabled            = false,
   energy_required    = 30,
-  category           = "armor-forging",
+  categories         = {"armor-forging"},
   allow_productivity = true,
   ingredients = {
     {type = "item",  name = "lithium-plate",    amount = 20},
@@ -615,7 +628,7 @@ data:extend({{
   name            = "aquilo-elevator-dig",
   icon            = "__base__/graphics/icons/concrete.png",
   icon_size       = 64,
-  category        = "aquilo-elevator-construction",
+  categories      = {"aquilo-elevator-construction"},
   enabled         = true,
   energy_required = 60,
   ingredients = {
@@ -650,7 +663,7 @@ do
     "personal-time-stopper", "panglia-seed-of-speedy-universe", "panglia-speed-incubation",
     "personal-combat-roboport", "personal-combat-roboport-distractor",
     "personal-combat-roboport-destroyer", "simulac-data-tap",
-    "personal-warp-pylon-equipment",
+    "personal-warp-pylon-equipment", "personal-warp-pylon-quality-upgrade",
     "vault-excavation-key",
     "vault-entry-extraction",
   }

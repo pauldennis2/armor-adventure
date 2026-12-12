@@ -156,7 +156,7 @@ function gleba.on_tick_59()
                             local biomass = math.floor(storage.harvester_hp[h_uid] / HP_PER_PART)
                             if biomass > 0 then
                                 storage.harvester_hp[h_uid] = storage.harvester_hp[h_uid] % HP_PER_PART
-                                local inv = harvester.get_inventory(defines.inventory.assembling_machine_input)
+                                local inv = harvester.get_inventory(defines.inventory.crafter_input)
                                 if inv then inv.insert({name = "enemy-biomass", count = biomass}) end
                             end
                         end
