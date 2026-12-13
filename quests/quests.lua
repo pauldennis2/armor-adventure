@@ -180,8 +180,8 @@ local function on_entity_mined(event)
         if player and core_quality then
             local inserted = player.insert({name = "simulac-data-tap-filled", quality = core_quality, count = 1})
             if inserted == 0 then
-                player.surface.spill_item_stack(player.position,
-                    {name = "simulac-data-tap-filled", quality = core_quality, count = 1}, true)
+                player.surface.spill_item_stack{position = player.position,
+                    stack = {name = "simulac-data-tap-filled", quality = core_quality, count = 1}, enable_looted = true}
             end
             player.print({"armor-adventure.simulac-tap-filled"})
         end
@@ -192,7 +192,7 @@ local function on_entity_mined(event)
             local quality_name = ret and ret.quality or "normal"
             local inserted = player.insert({name = "ancient-rabbits-foote", count = 1, quality = quality_name})
             if inserted == 0 then
-                player.surface.spill_item_stack(player.position, {name = "ancient-rabbits-foote", count = 1, quality = quality_name}, true)
+                player.surface.spill_item_stack{position = player.position, stack = {name = "ancient-rabbits-foote", count = 1, quality = quality_name}, enable_looted = true}
             end
             player.print("[color=#FFD700]You've claimed the vault's prize. The path to the Warp Pylon is now open.[/color]")
         end

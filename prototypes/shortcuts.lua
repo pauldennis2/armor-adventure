@@ -23,7 +23,7 @@ data:extend({
   {
     type = "custom-input",
     name = "pocket-dimension-toggle",
-    key_sequence = "ALT + B",
+    key_sequence = "ALT + Q",
     consuming = "game-only",
   },
   {
@@ -51,5 +51,18 @@ data:extend({
     icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
     small_icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
     technology_to_unlock = "personal-time-stopper",
+  },
+})
+
+data:extend({
+  -- Right-click the personal beacon in the armor grid to open the floating beacon's module
+  -- slots. Right-click has no default action on equipment, and the handler ignores
+  -- anything else under the cursor.
+  {
+    type                       = "custom-input",
+    name                       = "armor-adventure-open-personal-beacon",
+    key_sequence               = "mouse-button-2",
+    consuming                  = "none",
+    include_selected_prototype = true,
   },
 })

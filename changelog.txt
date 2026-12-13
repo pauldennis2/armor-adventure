@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------------------------------------
-Version: 0.2.2
-Date: 2026-12-12
+Version: 0.3.0
+Date: 2026-12-13
   Major Features:
     - Updated for Factorio 2.1. This version requires Factorio 2.1 and no longer loads on 2.0.
   Features:
@@ -11,7 +11,13 @@ Date: 2026-12-12
       them, or ctrl-click with an empty hand to take the gems. Existing funnels keep working.
     - The Massive Lightning Funnel's base charging efficiency is now 50% (was 40%).
     - Added a quality upgrade recipe for the Rabbasca warp pylon.
+    - The pocket dimension is available again. Its research unlocks after forging the promethium
+      armor. It has a new floor and is surrounded by folded space, and nothing can be built outside
+      the area your generator's quality allows.
   Changes:
+    - The Aquilo elevator shaft now uses 4 MW of power (was 375 kW).
+    - The default key for entering and leaving the pocket dimension is now Alt+Q (was Alt+B,
+      which clashed with a vanilla control).
     - The Equipment Quality Gate setting is now on by default.
     - Pentapod tissue samples now spoil into spoilage after 5 minutes (scaled by the map's spoil
       time setting).
@@ -26,14 +32,24 @@ Date: 2026-12-12
     - Essence of speed can now only be planted in compute farms, including Tenebris Prime's
       bioluminescent compute farm.
   Graphics:
+    - The Aquilo elevator shaft now looks like a hazard-yellow big mining drill (icon included), and
+      is 5×5 (was 3×3).
     - New graphic for essence of speed (item, nodes, and planted in compute farms).
     - The personal warp pylon and its technology now use the Rabbasca conduit icon.
     - New icons for the promethium armor chassis, deosil and widdershins motion data, the cryovault
       access card, the vault entry pass, the vault entry portal, the cryo core, the demolisher
       heart and its fragments, the neural override dart, the ablative chitocarbon shell, the bio
       interface, the thermodynamic regulator, the superconducting telemetry core, the
-      unstable magnetized data core, the personal time stopper, and the promethium armor itself.
+      unstable magnetized data core, the personal time stopper, the Aquilo elevator excavation
+      recipe, and the promethium armor itself.
   Bugfixes:
+    - Pocket dimensions are no longer wiped when the mod is updated.
+    - Fixed opening or closing the pocket dimension from remote view.
+    - The personal combat roboports now show their own icons in the armor grid.
+    - Fixed the personal tesla turret and armor forging station being drawn at the wrong size in
+      the armor grid.
+    - Fixed a crash when receiving the filled SIMULAC data tap or the Ancient Rabbit's Foote with
+      a full inventory.
     - Fixed the Massive Lightning Funnel sometimes never producing a gem even though its buffer
       showed as full.
     - Fixed only one Massive Lightning Funnel per game being able to produce gems.

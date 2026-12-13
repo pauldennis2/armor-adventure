@@ -37,8 +37,10 @@ data:extend({
   {
     type         = "item",
     name         = "aquilo-elevator-shaft",
-    icon         = "__base__/graphics/icons/assembling-machine-3.png",
-    icon_size    = 64,
+    -- Hazard-yellow big mining drill, matching the entity (prototypes/entity.lua).
+    icons        = {
+      {icon = "__space-age__/graphics/icons/big-mining-drill.png", icon_size = 64, tint = {r = 1, g = 0.8, b = 0.25, a = 1}},
+    },
     place_result = "aquilo-elevator-shaft",
     subgroup     = "armor-adventure-machines",
     order        = "z[aquilo-elevator-shaft]",

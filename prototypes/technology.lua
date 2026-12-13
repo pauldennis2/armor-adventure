@@ -128,9 +128,6 @@ data:extend({
     name = "pocket-dimension",
     icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     icon_size = 64,
-    hidden = true,
-    enabled = false,
-    visible_when_disabled = false,
     prerequisites = {"forge-promethium-armor"},
     unit = {
       count = 10,
@@ -146,9 +143,6 @@ data:extend({
     name = "pocket-dimension-roboport",
     icon = "__base__/graphics/technology/construction-robotics.png",
     icon_size = 256,
-    hidden = true,
-    enabled = false,
-    visible_when_disabled = false,
     prerequisites = {"pocket-dimension"},
     unit = {
       count = 10,

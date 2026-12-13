@@ -643,7 +643,7 @@ data:extend({{
 data:extend({{
   type            = "recipe",
   name            = "aquilo-elevator-dig",
-  icon            = "__base__/graphics/icons/concrete.png",
+  icon            = "__armor-adventure__/graphics/icons/aquilo-elevator-dig.png",
   icon_size       = 64,
   subgroup        = "armor-adventure-materials",
   order           = "z[aquilo-elevator-dig]",

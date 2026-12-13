@@ -74,9 +74,14 @@ if pdg then
 end
 
 -- personal-beacon variants are non-minable and must not have next_upgrade (other mods, e.g. Bob's, set it on all beacons).
+-- They also never freeze: Space Age gives the vanilla beacon 400kW heating_energy, which the
+-- copies inherit, and a beacon riding along with the player can't be heated.
 for _, suffix in ipairs({"", "-uncommon", "-rare", "-epic", "-legendary"}) do
   local pb = data.raw["beacon"]["personal-beacon" .. suffix]
-  if pb then pb.next_upgrade = nil end
+  if pb then
+    pb.next_upgrade   = nil
+    pb.heating_energy = "0W"
+  end
 end
 
 -- Pocket dimension: disallow containers and solar panels on any surface with pocket-magnitude > 0.
@@ -261,6 +266,7 @@ if mods["planet-rabbasca"] then
     personal_pylon.selection_box            = {{-0.01, -0.01}, {0.01, 0.01}}
     personal_pylon.factoriopedia_simulation = nil
     personal_pylon.graphics_set             = {}
+    personal_pylon.heating_energy           = "0W"  -- rides along with the player; must never freeze
     -- Rabbasca keeps the warp-sequence recipe set whenever anything is queued in range (even if it
     -- can't be warped yet), so the alt-mode recipe icon would hover over the player. Hide it, and the
     -- alt-mode icons for its speedup modules / trash slots. The warp smoke at the target remains.

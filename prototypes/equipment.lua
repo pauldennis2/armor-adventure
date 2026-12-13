@@ -4,7 +4,7 @@ local regen_plating = table.deepcopy(data.raw["energy-shield-equipment"]["energy
 regen_plating.name        = "regenerative-plating"
 regen_plating.take_result = "regenerative-plating"
 regen_plating.categories  = MK2_CATEGORY
-regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/regenerative-plating.png", width = 64, height = 64, scale = 0.5}
+regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/regenerative-plating.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 data:extend({ regen_plating })
 
 local combat_roboport = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
@@ -13,6 +13,7 @@ combat_roboport.take_result         = "personal-combat-roboport"
 combat_roboport.robot_limit         = 0
 combat_roboport.construction_radius = 0
 combat_roboport.categories          = MK2_CATEGORY
+combat_roboport.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-defender.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 
 local combat_roboport_distractor = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
 combat_roboport_distractor.name                = "personal-combat-roboport-distractor"
@@ -20,6 +21,7 @@ combat_roboport_distractor.take_result         = "personal-combat-roboport-distr
 combat_roboport_distractor.robot_limit         = 0
 combat_roboport_distractor.construction_radius = 0
 combat_roboport_distractor.categories          = MK2_CATEGORY
+combat_roboport_distractor.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-distractor.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 
 local combat_roboport_destroyer = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
 combat_roboport_destroyer.name                = "personal-combat-roboport-destroyer"
@@ -27,6 +29,7 @@ combat_roboport_destroyer.take_result         = "personal-combat-roboport-destro
 combat_roboport_destroyer.robot_limit         = 0
 combat_roboport_destroyer.construction_radius = 0
 combat_roboport_destroyer.categories          = MK2_CATEGORY
+combat_roboport_destroyer.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-destroyer.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 
 local robot_stash = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
 robot_stash.name                = "personal-robot-stash"
@@ -40,7 +43,7 @@ personal_beacon_eq.name       = "personal-beacon-equipment"
 personal_beacon_eq.take_result = "personal-beacon-equipment"
 personal_beacon_eq.shape      = {width = 2, height = 2, type = "full"}
 personal_beacon_eq.categories = MK2_CATEGORY
-personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png", width = 64, height = 64, scale = 0.5}
+personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 
 data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, robot_stash, personal_beacon_eq })
 
@@ -52,7 +55,7 @@ if mods["planet-rabbasca"] then
   personal_warp_pylon_eq.energy_consumption  = "1W"
   personal_warp_pylon_eq.shape               = {width = 2, height = 2, type = "full"}
   personal_warp_pylon_eq.categories          = MK2_CATEGORY
-  personal_warp_pylon_eq.sprite              = {filename = "__rabbasca-assets__/graphics/by-hurricane/conduit-icon.png", width = 64, height = 64, scale = 0.5}
+  personal_warp_pylon_eq.sprite              = {filename = "__rabbasca-assets__/graphics/by-hurricane/conduit-icon.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
   data:extend({personal_warp_pylon_eq})
 end
 
@@ -60,7 +63,7 @@ local pdg = table.deepcopy(data.raw["generator-equipment"]["fusion-reactor-equip
 pdg.name        = "pocket-dimension-generator"
 pdg.take_result = "pocket-dimension-generator"
 pdg.categories  = MK2_CATEGORY
-pdg.sprite      = {filename = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png", width = 64, height = 64, scale = 0.5}
+pdg.sprite      = {filename = "__armor-adventure__/graphics/icons/pocket-dimension-generator-256.png", width = 256, height = 256, scale = 0.5}  -- 4×4 cells × 32 px
 -- Power is set to the correct value in data-final-fixes.lua.
 data:extend({pdg})
 
@@ -93,9 +96,9 @@ ptt.name        = "personal-tesla-turret"
 ptt.take_result = "personal-tesla-turret"
 ptt.sprite      = {
   filename = "__space-age__/graphics/icons/teslagun.png",
-  width    = 120,
+  width    = 64,  -- first frame of the 120 px mipmap strip
   height   = 64,
-  scale    = 0.5,
+  scale    = 1,  -- 2×2 cells × 32 px
 }
 ptt.shape      = {width = 2, height = 2, type = "full"}
 ptt.categories = MK2_CATEGORY
@@ -160,7 +163,7 @@ pts.name                          = "personal-time-stopper"
 pts.take_result                   = "personal-time-stopper"
 pts.shape                         = {width = 2, height = 2, type = "full"}
 pts.categories                    = MK2_CATEGORY
-pts.sprite                        = {filename = "__armor-adventure__/graphics/icons/personal-time-stopper.png", width = 64, height = 64, scale = 0.5}
+pts.sprite                        = {filename = "__armor-adventure__/graphics/icons/personal-time-stopper.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 pts.energy_source.buffer_capacity = "1GJ"
 data:extend({pts})
 
@@ -172,7 +175,7 @@ local acs_eq = {
     filename = "__armor-adventure__/graphics/entity/armor-crafting-station/base/armor-crafting-station-icon.png",
     width    = 640,
     height   = 640,
-    scale    = 0.5,
+    scale    = 0.1,  -- 640 px → 2 cells × 32 px
   },
   shape              = {width = 2, height = 2, type = "full"},
   categories         = {"armor", "armor-adventure-mk2"},

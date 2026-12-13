@@ -495,7 +495,79 @@ elevator_shaft.next_upgrade        = nil
 elevator_shaft.minable             = {mining_time = 0.5, result = "aquilo-elevator-shaft"}
 elevator_shaft.crafting_categories = {"aquilo-elevator-construction"}
 elevator_shaft.crafting_speed      = 1.0
+elevator_shaft.energy_usage        = "4MW"
 elevator_shaft.surface_conditions  = {{property = "aquilo-native", min = 1}}
+
+-- Look: Space Age's big mining drill, tinted hazard yellow, on a 5×5 footprint.
+-- It stays an assembling machine, so the drill's graphics_set is trimmed to what a
+-- crafting machine understands. The drill-head "shift" motion, scorch mark and
+-- resource-colored dust are mining-drill-only and dropped (the head stays put).
+do
+  local HAZARD_YELLOW = {r = 1, g = 0.8, b = 0.25, a = 1}
+  local DRILL_ONLY = {
+    "animated_shift", "align_to_waypoint", "mining_drill_scorch_mark",
+    "scorch_mark_fade_in_frames", "scorch_mark_fade_out_duration", "scorch_mark_lifetime",
+    "enabled_in_animated_shift_during_waypoint_stop", "enabled_in_animated_shift_during_transition",
+    "frame_based_on_shift_animation_progress",
+  }
+
+  -- Tint every sprite layer except shadows and glow (the status lamps).
+  local function tint_sprites(t)
+    if type(t) ~= "table" then return end
+    if (t.filename or t.filenames or t.stripes) and not t.draw_as_shadow and not t.draw_as_glow then
+      t.tint = HAZARD_YELLOW
+    end
+    for _, v in pairs(t) do tint_sprites(v) end
+  end
+
+  -- Run every animation twice as fast as the drill's, so it reads as busy digging.
+  local ANIMATION_SPEEDUP = 2
+  local function speed_up(t)
+    if type(t) ~= "table" then return end
+    if t.animation_speed then t.animation_speed = t.animation_speed * ANIMATION_SPEEDUP end
+    for _, v in pairs(t) do speed_up(v) end
+  end
+
+  local drill = data.raw["mining-drill"]["big-mining-drill"]
+  local src   = table.deepcopy(drill.graphics_set)
+  local vis   = {}
+  local wheels_kept = false
+  for _, wv in ipairs(src.working_visualisations or {}) do
+    local keep = not wv.mining_drill_scorch_mark and wv.apply_tint ~= "resource-color"
+    -- The drill draws its wheels twice (transition / waypoint stop); keep one copy.
+    if keep and wv.frame_based_on_shift_animation_progress then
+      keep = not wheels_kept
+      wheels_kept = true
+    end
+    if keep then
+      for _, k in ipairs(DRILL_ONLY) do wv[k] = nil end
+      vis[#vis + 1] = wv
+    end
+  end
+
+  local gs = {
+    animation              = src.animation,
+    working_visualisations = vis,
+    status_colors          = src.status_colors,
+  }
+  tint_sprites(gs)
+  speed_up(gs)
+
+  elevator_shaft.graphics_set                   = gs
+  elevator_shaft.icon                           = nil
+  elevator_shaft.icons                          = {
+    {icon = "__space-age__/graphics/icons/big-mining-drill.png", icon_size = 64, tint = HAZARD_YELLOW},
+  }
+  elevator_shaft.collision_box                  = table.deepcopy(drill.collision_box)
+  elevator_shaft.selection_box                  = table.deepcopy(drill.selection_box)
+  elevator_shaft.drawing_box_vertical_extension = drill.drawing_box_vertical_extension
+  elevator_shaft.working_sound                  = table.deepcopy(drill.working_sound)
+  -- The dig recipe has no fluids; assembling-machine-3's pipe connections sit on a
+  -- 3×3 edge and would be invalid on 5×5.
+  elevator_shaft.fluid_boxes                    = nil
+  elevator_shaft.fluid_boxes_off_when_no_fluid_recipe = nil
+end
+
 data:extend({elevator_shaft})
 
 -- Placeholder completed elevator (surface side) — chemical plant with no valid recipes.
