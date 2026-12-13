@@ -51,6 +51,11 @@ function M.refresh()
     refresh()
 end
 
+-- Massive Lightning Funnel Mk 2 GUI hook (on_gui_opened is owned by control.lua).
+function M.on_mlf2_opened(player, funnel)
+    fulgora.on_mlf2_opened(player, funnel)
+end
+
 -- Re-register tick 59 on every game load (game is nil here; closures are valid).
 script.on_load(function()
     script.on_nth_tick(59, make_always_handler())
@@ -65,6 +70,7 @@ script.on_nth_tick(1, function()
     if castra then castra.on_tick_smf() end
 end)
 script.on_nth_tick(20, function()
+    gleba.on_tick_follow()
     if castra then castra.on_tick_laser() end
 end)
 -- on_nth_tick(60) is owned by control.lua; nauvis charging is dispatched via M.on_tick_60().
@@ -131,6 +137,7 @@ local MINED_FILTER = {
     {filter = "name", name = "harvester"},
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
+    {filter = "name", name = "massive-lightning-funnel-mk2"},
 }
 if HAS_CASTRA then
     table.insert(MINED_FILTER, {filter = "name", name = "simulac-core-remains"})
@@ -143,6 +150,7 @@ local function on_entity_mined(event)
     if     name == "harvester"             then gleba.unregister_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.unregister_emitter(event.entity)
     elseif name == "aquilo-elevator-shaft" then aquilo.unregister_elevator(event.entity); refresh()
+    elseif name == "massive-lightning-funnel-mk2" then fulgora.on_mlf2_removed(event)
     elseif name == "simulac-core-remains" and castra then
         local player      = event.player_index and game.players[event.player_index]
         local core_quality = storage.simulac_pending_core_quality

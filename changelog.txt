@@ -1,0 +1,50 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.2.2
+Date: 2026-12-12
+  Major Features:
+    - Updated for Factorio 2.1. This version requires Factorio 2.1 and no longer loads on 2.0.
+  Features:
+    - Added the Massive Lightning Funnel Mk 2, unlocked alongside the original funnel. It accepts
+      modules (quality modules improve the quality of the gems it produces; productivity is not
+      allowed) and stores gems in its own output slot instead of dropping them on the ground.
+      Gems can be removed by hand or by inserters.
+    - Added a quality upgrade recipe for the Rabbasca warp pylon.
+  Changes:
+    - The Equipment Quality Gate setting is now on by default.
+    - Pentapod tissue samples now spoil into spoilage after 5 minutes (scaled by the map's spoil
+      time setting).
+    - Mind-controlled pentapods follow the player more responsively.
+    - Aquilo signal scanning now only begins after Aquilo signal investigation is researched.
+    - Aquilo signal scanning now reports progress at 20%, and the completion message includes a
+      map pin to the signal source.
+    - The anomalous signal source no longer drops an iron plate when mined.
+    - Essence of speed can now only be planted in compute farms, including Tenebris Prime's
+      bioluminescent compute farm.
+  Graphics:
+    - New graphic for essence of speed nodes.
+    - The personal warp pylon and its technology now use the Rabbasca conduit icon.
+  Bugfixes:
+    - Fixed the Massive Lightning Funnel sometimes never producing a gem even though its buffer
+      showed as full.
+    - Fixed only one Massive Lightning Funnel per game being able to produce gems.
+    - Saves where Aquilo signal scanning finished unnoticed now announce the signal source's
+      location (or restart scanning if the source is gone).
+    - Fixed a missing icon with Moshine 1.2.
+    - Fixed a possible error when registering the personal warp pylon if Rabbasca's warp network
+      interface is unavailable.
+---------------------------------------------------------------------------------------------------
+Version: 0.2.1
+Date: 2026-06-05
+  Bugfixes:
+    - Removed a leftover Moshine fluid box from the foundry that broke fluid slot assignment for
+      multi-fluid foundry recipes.
+---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-06-05
+  Major Features:
+    - First public (alpha) release. Forge the Promethium Armor by completing quests on Nauvis,
+      Vulcanus, Gleba, Fulgora and Aquilo, then unlock additional equipment.
+    - Optional integrations with Rabbasca, Castra Prime, Moshine and Panglia.
+  Features:
+    - Exploration mode setting: quest technologies stay hidden as ??? until their prerequisites
+      are complete.

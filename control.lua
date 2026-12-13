@@ -1112,6 +1112,8 @@ script.on_event(defines.events.on_gui_opened, function(event)
   elseif entity.name == "vault-tunnel-exit" then
     player.opened = nil
     open_vault_exit_gui(player)
+  elseif entity.name == "massive-lightning-funnel-mk2" then
+    quests.on_mlf2_opened(player, entity)
   end
 end)
 

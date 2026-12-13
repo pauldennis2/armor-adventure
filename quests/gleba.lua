@@ -166,28 +166,50 @@ function gleba.on_tick_59()
         end
     end
 
-    -- Follow pass: refresh movement commands toward nearest player.
-    if mc then
-        for uid, entity in pairs(mc) do
-            if not entity.valid then
-                mc[uid] = nil
-                if storage.mc_quality then storage.mc_quality[uid] = nil end
-            else
-                local nearest, dist2 = nil, math.huge
-                for _, player in pairs(game.players) do
-                    if player.character and player.surface == entity.surface then
-                        local dx = player.position.x - entity.position.x
-                        local dy = player.position.y - entity.position.y
-                        local d  = dx*dx + dy*dy
-                        if d < dist2 then dist2 = d; nearest = player end
-                    end
+end
+
+-- Follow pass (every 20 ticks, from quests.lua): steer mind-controlled units toward the
+-- nearest player. A new go_to_location is only issued when the unit has no command or
+-- the player has moved more than FOLLOW_RETARGET tiles from the last destination —
+-- re-issuing restarts pathfinding, so doing it on every pass makes units stutter.
+-- Cost: one small loop over mind-controlled units (a handful at most).
+local FOLLOW_STOP_DIST2     = 4 * 4   -- close enough: stop issuing commands
+local FOLLOW_RETARGET_DIST2 = 3 * 3   -- player moved this far from last destination: retarget
+
+function gleba.on_tick_follow()
+    local mc = storage.mind_controlled
+    if not mc or next(mc) == nil then return end
+    storage.mc_follow_dest = storage.mc_follow_dest or {}
+    local dests = storage.mc_follow_dest
+
+    for uid, entity in pairs(mc) do
+        if not entity.valid then
+            mc[uid] = nil
+            dests[uid] = nil
+            if storage.mc_quality then storage.mc_quality[uid] = nil end
+        else
+            local nearest, dist2 = nil, math.huge
+            for _, player in pairs(game.players) do
+                if player.character and player.surface == entity.surface then
+                    local dx = player.position.x - entity.position.x
+                    local dy = player.position.y - entity.position.y
+                    local d  = dx*dx + dy*dy
+                    if d < dist2 then dist2 = d; nearest = player end
                 end
-                if nearest and dist2 > 16 and entity.commandable then
-                    entity.commandable.set_command{
-                        type        = defines.command.go_to_location,
-                        destination = nearest.position,
-                        distraction = defines.distraction.none,
+            end
+            local commandable = entity.commandable
+            if nearest and dist2 > FOLLOW_STOP_DIST2 and commandable then
+                local target = nearest.position
+                local last   = dests[uid]
+                local moved2 = last and ((target.x - last.x)^2 + (target.y - last.y)^2) or math.huge
+                if moved2 > FOLLOW_RETARGET_DIST2 or not commandable.has_command then
+                    commandable.set_command{
+                        type           = defines.command.go_to_location,
+                        destination    = target,
+                        distraction    = defines.distraction.none,
+                        pathfind_flags = {cache = false, prefer_straight_paths = true},
                     }
+                    dests[uid] = {x = target.x, y = target.y}
                 end
             end
         end

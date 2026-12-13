@@ -21,6 +21,9 @@ data:extend({
     subgroup   = "armor-adventure-materials",
     order      = "z[pentapod-tissue-samples]",
     stack_size = 50,
+    -- 5 minutes base; scaled by the map's spoil-time setting like any other spoilable.
+    spoil_ticks  = 5 * 60 * 60,
+    spoil_result = "spoilage",
   },
   {
     type         = "item",

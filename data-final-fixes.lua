@@ -115,11 +115,43 @@ if aquilo_planet then
 end
 
 
--- Panglia: allow essence-of-speed to be planted in Moshine's compute farm.
+-- Panglia: essence-of-speed may only be planted in compute farms.
 if mods["panglia_planet"] and mods["Moshine"] then
-    local pg = data.raw["agricultural-tower"]["processing-grid"]
-    if pg and pg.accepted_seeds then
-        table.insert(pg.accepted_seeds, "panglia-essence-of-speed")
+    local ESSENCE = "panglia-essence-of-speed"
+    local towers  = data.raw["agricultural-tower"] or {}
+
+    -- Moshine's compute farm, plus Tenebris Prime's bioluminescent copy of it (copied
+    -- before this stage, so it doesn't inherit the seed from the original).
+    for _, name in pairs({"processing-grid", "bioluminescent-processing-grid"}) do
+        local pg = towers[name]
+        if pg and pg.accepted_seeds then
+            local present = false
+            for _, s in pairs(pg.accepted_seeds) do if s == ESSENCE then present = true end end
+            if not present then table.insert(pg.accepted_seeds, ESSENCE) end
+        end
+    end
+
+    -- A tower with no accepted_seeds accepts *every* seed (e.g. Tenebris Prime's
+    -- bioluminescent-agricultural-tower), which would include essence. Give such towers
+    -- an explicit list of every plantable item except essence: same behaviour, minus ours.
+    local all_but_essence
+    for _, tower in pairs(towers) do
+        if tower.accepted_seeds == nil then
+            if not all_but_essence then
+                all_but_essence = {}
+                for item_type in pairs(defines.prototypes.item) do
+                    for name, item in pairs(data.raw[item_type] or {}) do
+                        if item.plant_result and name ~= ESSENCE then
+                            all_but_essence[#all_but_essence + 1] = name
+                        end
+                    end
+                end
+                table.sort(all_but_essence)
+            end
+            if #all_but_essence > 0 then
+                tower.accepted_seeds = table.deepcopy(all_but_essence)
+            end
+        end
     end
 end
 

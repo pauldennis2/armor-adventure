@@ -3,7 +3,7 @@
 -- Phase 1 — EM Scanning Array:
 --   Build powered radars on Aquilo while on-planet. Progress = sum of active-radar
 --   counts across ~59-tick polls. 1 radar ≈ 20 min, 20 radars ≈ 1 min.
---   At 50%: halfway message. At 100%: aquilo-signal-source entity spawns; mining
+--   At 20% and 50%: progress messages. At 100%: aquilo-signal-source entity spawns; mining
 --   it fires the "aquilo-scanning-complete" research trigger.
 --
 -- Phase 2 — Elevator Construction:
@@ -107,9 +107,10 @@ local function recover_completed_scan(state, surface)
         state.source = src
         game.print("[color=cyan]The anomalous signal source is waiting at " .. gps_tag(src) .. ". Go investigate it.[/color]")
     else
-        state.progress      = 0
-        state.notified_half = false
-        state.complete      = false
+        state.progress       = 0
+        state.notified_fifth = false
+        state.notified_half  = false
+        state.complete       = false
         state.source        = nil
         game.print("[color=cyan]The anomalous signal has been lost. Scanning must start again.[/color]")
     end
@@ -154,8 +155,12 @@ local function on_tick_59_scanning()
     if state.progress >= SCAN_TOTAL then
         complete_scanning(state)
     elseif state.progress >= SCAN_TOTAL * 0.5 and not state.notified_half then
-        state.notified_half = true
+        state.notified_half  = true
+        state.notified_fifth = true
         game.print("[color=cyan]Signal zone isolated, continuing to pinpoint location...[/color]")
+    elseif state.progress >= SCAN_TOTAL * 0.2 and not state.notified_fifth then
+        state.notified_fifth = true
+        game.print("[color=cyan]Faint anomalous signal detected beneath the ice. Keep the radars scanning...[/color]")
     end
 end
 
