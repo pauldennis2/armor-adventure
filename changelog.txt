@@ -20,6 +20,9 @@ Date: 2026-12-12
     - Aquilo signal scanning now reports progress at 20%, and the completion message includes a
       map pin to the signal source.
     - The anomalous signal source no longer drops an iron plate when mined.
+    - Deosil motion data, widdershins motion data, and the vortex data card now appear in the
+      Armor Adventure crafting tab instead of Moshine's intermediate products.
+    - The Armor Adventure crafting tab now uses the promethium armor icon.
     - Essence of speed can now only be planted in compute farms, including Tenebris Prime's
       bioluminescent compute farm.
   Graphics:
@@ -27,7 +30,9 @@ Date: 2026-12-12
     - The personal warp pylon and its technology now use the Rabbasca conduit icon.
     - New icons for the promethium armor chassis, deosil and widdershins motion data, the cryovault
       access card, the vault entry pass, the vault entry portal, the cryo core, the demolisher
-      heart, the neural override dart, and the ablative chitocarbon shell.
+      heart and its fragments, the neural override dart, the ablative chitocarbon shell, the bio
+      interface, the thermodynamic regulator, the superconducting telemetry core, the
+      unstable magnetized data core, the personal time stopper, and the promethium armor itself.
   Bugfixes:
     - Fixed the Massive Lightning Funnel sometimes never producing a gem even though its buffer
       showed as full.

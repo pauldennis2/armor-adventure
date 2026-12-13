@@ -645,6 +645,8 @@ data:extend({{
   name            = "aquilo-elevator-dig",
   icon            = "__base__/graphics/icons/concrete.png",
   icon_size       = 64,
+  subgroup        = "armor-adventure-materials",
+  order           = "z[aquilo-elevator-dig]",
   categories      = {"aquilo-elevator-construction"},
   enabled         = true,
   energy_required = 60,

@@ -32,8 +32,8 @@ data:extend({
     action = "lua",
     toggleable = true,
     associated_control_input = "pocket-dimension-toggle",
-    icon = "__base__/graphics/icons/blueprint.png",
-    small_icon = "__base__/graphics/icons/blueprint.png",
+    icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
+    small_icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     technology_to_unlock = "pocket-dimension",
   },
   {
@@ -48,8 +48,8 @@ data:extend({
     action = "lua",
     toggleable = true,
     associated_control_input = "time-stopper-activate",
-    icon = "__base__/graphics/icons/battery-mk2-equipment.png",
-    small_icon = "__base__/graphics/icons/battery-mk2-equipment.png",
+    icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
+    small_icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
     technology_to_unlock = "personal-time-stopper",
   },
 })

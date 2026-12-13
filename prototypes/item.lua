@@ -117,7 +117,7 @@ data:extend({
   {
     type       = "item",
     name                      = "bio-interface",
-    icon                      = "__base__/graphics/icons/electronic-circuit.png",
+    icon                      = "__armor-adventure__/graphics/icons/bio-interface.png",
     subgroup                  = "armor-adventure-materials",
     order                     = "z[bio-interface]",
     stack_size                = 50,
@@ -134,7 +134,7 @@ data:extend({
   {
     type       = "item",
     name       = "demolisher-heart-fragment-large",
-    icon       = "__base__/graphics/icons/heavy-armor.png",
+    icon       = "__armor-adventure__/graphics/icons/demolisher-heart-fragment-large.png",
     subgroup   = "armor-adventure-materials",
     order      = "z[demolisher-heart-fragment-a]",
     stack_size = 10,
@@ -142,7 +142,7 @@ data:extend({
   {
     type       = "item",
     name       = "demolisher-heart-fragment-small",
-    icon       = "__base__/graphics/icons/medium-biter.png",
+    icon       = "__armor-adventure__/graphics/icons/demolisher-heart-fragment-small.png",
     subgroup   = "armor-adventure-materials",
     order      = "z[demolisher-heart-fragment-b]",
     stack_size = 50,
@@ -159,7 +159,7 @@ data:extend({
   {
     type       = "item",
     name                      = "promethium-armor-electronics",
-    icon                      = "__base__/graphics/icons/processing-unit.png",
+    icon                      = "__armor-adventure__/graphics/icons/promethium-armor-electronics.png",
     subgroup                  = "armor-adventure-materials",
     order                     = "z[promethium-armor-electronics]",
     stack_size                = 10,
@@ -191,6 +191,9 @@ data:extend({
 
 local mech_mk2 = table.deepcopy(data.raw["armor"]["mech-armor"])
 mech_mk2.name                     = "mech-armor-mk2"
+mech_mk2.icons                    = nil
+mech_mk2.icon                     = "__armor-adventure__/graphics/icons/promethium-armor.png"
+mech_mk2.icon_size                = 64
 mech_mk2.equipment_grid           = "armor-adventure-mech-mk2-grid"
 mech_mk2.inventory_size_bonus     = 50
 mech_mk2.subgroup                 = "armor-adventure-armor"
@@ -226,7 +229,7 @@ data:extend({
   {
     type = "item",
     name = "regenerative-plating",
-    icon = "__base__/graphics/icons/energy-shield-equipment.png",
+    icon = "__armor-adventure__/graphics/icons/regenerative-plating.png",
     place_as_equipment_result = "regenerative-plating",
     subgroup = "armor-adventure-equipment",
     order = "f[regenerative-plating]",
@@ -282,7 +285,7 @@ data:extend({
   {
     type = "item",
     name = "pocket-dimension-generator",
-    icon = "__base__/graphics/icons/personal-roboport-equipment.png",
+    icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     place_as_equipment_result = "pocket-dimension-generator",
     subgroup = "armor-adventure-equipment",
     order = "f[pocket-dimension-generator]",
@@ -301,7 +304,7 @@ data:extend({
   {
     type = "item",
     name = "personal-time-stopper",
-    icon = "__base__/graphics/icons/battery-mk2-equipment.png",
+    icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
     place_as_equipment_result = "personal-time-stopper",
     subgroup = "armor-adventure-equipment",
     order = "f[personal-time-stopper]",
@@ -313,7 +316,7 @@ if mods["Moshine"] then
   data:extend({{
     type        = "item",
     name        = "unstable-magnetized-data-core",
-    icon        = "__base__/graphics/icons/uranium-fuel-cell.png",
+    icon        = "__armor-adventure__/graphics/icons/unstable-magnetized-data-core.png",
     icon_size   = 64,
     subgroup    = "armor-adventure-materials",
     order       = "z[unstable-magnetized-data-core]",
@@ -329,7 +332,7 @@ if mods["Moshine"] then
       name        = "deosil-motion-data",
       icon        = "__armor-adventure__/graphics/icons/deosil-motion-data.png",
       icon_size   = 64,
-      subgroup    = "moshine-processes",
+      subgroup    = "armor-adventure-materials",
       order       = "z[deosil-motion-data]",
       stack_size  = 50,
       spoil_ticks = 120,  -- 2 seconds
@@ -339,7 +342,7 @@ if mods["Moshine"] then
       name        = "widdershins-motion-data",
       icon        = "__armor-adventure__/graphics/icons/widdershins-motion-data.png",
       icon_size   = 64,
-      subgroup    = "moshine-processes",
+      subgroup    = "armor-adventure-materials",
       order       = "z[widdershins-motion-data]",
       stack_size  = 50,
       spoil_ticks = 120,  -- 2 seconds
@@ -351,7 +354,7 @@ if mods["Moshine"] then
       icon_size               = 64,
       hidden                  = true,
       hidden_in_factoriopedia = true,
-      subgroup                = "moshine-processes",
+      subgroup                = "armor-adventure-materials",
       order                   = "z[deosil-scan-token]",
       stack_size              = 1,
       spoil_ticks             = 60,
@@ -363,7 +366,7 @@ if mods["Moshine"] then
       icon_size               = 64,
       hidden                  = true,
       hidden_in_factoriopedia = true,
-      subgroup                = "moshine-processes",
+      subgroup                = "armor-adventure-materials",
       order                   = "z[widdershins-scan-token]",
       stack_size              = 1,
       spoil_ticks             = 60,
@@ -373,7 +376,7 @@ if mods["Moshine"] then
       name       = "vortex-data-card",
       icon       = "__Moshine__/graphics/icons/data/datacell-solved-equation.png",
       icon_size  = 64,
-      subgroup   = "moshine-processes",
+      subgroup   = "armor-adventure-materials",
       order      = "z[vortex-data-card]",
       stack_size = 20,
     },
@@ -527,7 +530,7 @@ data:extend({
   {
     type       = "item",
     name                      = "thermodynamic-regulator",
-    icon                      = "__base__/graphics/icons/processing-unit.png",
+    icon                      = "__armor-adventure__/graphics/icons/thermodynamic-regulator.png",
     icon_size                 = 64,
     subgroup                  = "armor-adventure-materials",
     order                     = "n[thermodynamic-regulator]",

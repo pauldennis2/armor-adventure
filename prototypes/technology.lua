@@ -105,8 +105,8 @@ data:extend({
   {
     type = "technology",
     name = "regenerative-armor",
-    icon = "__base__/graphics/technology/energy-shield-equipment.png",
-    icon_size = 256,
+    icon = "__armor-adventure__/graphics/icons/regenerative-plating.png",
+    icon_size = 64,
     hidden = true,
     enabled = false,
     visible_when_disabled = false,
@@ -126,8 +126,8 @@ data:extend({
   {
     type = "technology",
     name = "pocket-dimension",
-    icon = "__base__/graphics/technology/personal-roboport-equipment.png",
-    icon_size = 256,
+    icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
+    icon_size = 64,
     hidden = true,
     enabled = false,
     visible_when_disabled = false,
@@ -163,7 +163,7 @@ if mods["Moshine"] then
     {
       type = "technology",
       name = "magnetic-data-agitation",
-      icon = "__space-age__/graphics/icons/teslagun.png",
+      icon = "__armor-adventure__/graphics/icons/unstable-magnetized-data-core.png",
       icon_size = 64,
       prerequisites = {"forge-promethium-armor"},
       unit = {
@@ -210,8 +210,8 @@ if mods["panglia_planet"] then
     {
       type = "technology",
       name = "personal-time-stopper",
-      icon = "__base__/graphics/technology/battery-mk2-equipment.png",
-      icon_size = 256,
+      icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
+      icon_size = 64,
       prerequisites = {"time-fracking"},
       unit = {
         count = 30,

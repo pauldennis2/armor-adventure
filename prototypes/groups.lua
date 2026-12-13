@@ -3,7 +3,7 @@ data:extend({
     type      = "item-group",
     name      = "armor-adventure",
     order     = "z[armor-adventure]",
-    icon      = "__base__/graphics/icons/heavy-armor.png",  -- placeholder; user to replace
+    icon      = "__armor-adventure__/graphics/icons/promethium-armor.png",
     icon_size = 64,
   },
   {type = "item-subgroup", name = "armor-adventure-armor",     group = "armor-adventure", order = "a"},

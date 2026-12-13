@@ -4,6 +4,7 @@ local regen_plating = table.deepcopy(data.raw["energy-shield-equipment"]["energy
 regen_plating.name        = "regenerative-plating"
 regen_plating.take_result = "regenerative-plating"
 regen_plating.categories  = MK2_CATEGORY
+regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/regenerative-plating.png", width = 64, height = 64, scale = 0.5}
 data:extend({ regen_plating })
 
 local combat_roboport = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
@@ -59,6 +60,7 @@ local pdg = table.deepcopy(data.raw["generator-equipment"]["fusion-reactor-equip
 pdg.name        = "pocket-dimension-generator"
 pdg.take_result = "pocket-dimension-generator"
 pdg.categories  = MK2_CATEGORY
+pdg.sprite      = {filename = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png", width = 64, height = 64, scale = 0.5}
 -- Power is set to the correct value in data-final-fixes.lua.
 data:extend({pdg})
 
@@ -158,6 +160,7 @@ pts.name                          = "personal-time-stopper"
 pts.take_result                   = "personal-time-stopper"
 pts.shape                         = {width = 2, height = 2, type = "full"}
 pts.categories                    = MK2_CATEGORY
+pts.sprite                        = {filename = "__armor-adventure__/graphics/icons/personal-time-stopper.png", width = 64, height = 64, scale = 0.5}
 pts.energy_source.buffer_capacity = "1GJ"
 data:extend({pts})
 
@@ -194,9 +197,9 @@ local function component_eq(name, icon)
   }
 end
 data:extend({
-  component_eq("bio-interface",                "__base__/graphics/icons/electronic-circuit.png"),
+  component_eq("bio-interface",                "__armor-adventure__/graphics/icons/bio-interface.png"),
   component_eq("promethium-armor-chassis",     "__armor-adventure__/graphics/icons/promethium-armor-chassis.png"),
-  component_eq("promethium-armor-electronics", "__base__/graphics/icons/processing-unit.png"),
-  component_eq("thermodynamic-regulator",      "__base__/graphics/icons/processing-unit.png"),
+  component_eq("promethium-armor-electronics", "__armor-adventure__/graphics/icons/promethium-armor-electronics.png"),
+  component_eq("thermodynamic-regulator",      "__armor-adventure__/graphics/icons/thermodynamic-regulator.png"),
   component_eq("nauvis-armor-piece",           "__armor-adventure__/graphics/icons/nauvis-armor-piece.png"),
 })
