@@ -39,6 +39,7 @@ personal_beacon_eq.name       = "personal-beacon-equipment"
 personal_beacon_eq.take_result = "personal-beacon-equipment"
 personal_beacon_eq.shape      = {width = 2, height = 2, type = "full"}
 personal_beacon_eq.categories = MK2_CATEGORY
+personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png", width = 64, height = 64, scale = 0.5}
 
 data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, robot_stash, personal_beacon_eq })
 
@@ -50,6 +51,7 @@ if mods["planet-rabbasca"] then
   personal_warp_pylon_eq.energy_consumption  = "1W"
   personal_warp_pylon_eq.shape               = {width = 2, height = 2, type = "full"}
   personal_warp_pylon_eq.categories          = MK2_CATEGORY
+  personal_warp_pylon_eq.sprite              = {filename = "__rabbasca-assets__/graphics/by-hurricane/conduit-icon.png", width = 64, height = 64, scale = 0.5}
   data:extend({personal_warp_pylon_eq})
 end
 
@@ -193,8 +195,8 @@ local function component_eq(name, icon)
 end
 data:extend({
   component_eq("bio-interface",                "__base__/graphics/icons/electronic-circuit.png"),
-  component_eq("promethium-armor-chassis",     "__space-age__/graphics/icons/tungsten-plate.png"),
+  component_eq("promethium-armor-chassis",     "__armor-adventure__/graphics/icons/promethium-armor-chassis.png"),
   component_eq("promethium-armor-electronics", "__base__/graphics/icons/processing-unit.png"),
   component_eq("thermodynamic-regulator",      "__base__/graphics/icons/processing-unit.png"),
-  component_eq("nauvis-armor-piece",           "__base__/graphics/icons/medium-biter.png"),
+  component_eq("nauvis-armor-piece",           "__armor-adventure__/graphics/icons/nauvis-armor-piece.png"),
 })

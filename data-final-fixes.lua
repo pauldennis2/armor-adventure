@@ -261,9 +261,28 @@ if mods["planet-rabbasca"] then
     personal_pylon.selection_box            = {{-0.01, -0.01}, {0.01, 0.01}}
     personal_pylon.factoriopedia_simulation = nil
     personal_pylon.graphics_set             = {}
+    -- Rabbasca keeps the warp-sequence recipe set whenever anything is queued in range (even if it
+    -- can't be warped yet), so the alt-mode recipe icon would hover over the player. Hide it, and the
+    -- alt-mode icons for its speedup modules / trash slots. The warp smoke at the target remains.
+    personal_pylon.show_recipe_icon         = false
+    personal_pylon.show_recipe_icon_on_map  = false
+    personal_pylon.icons_positioning        = {
+      {inventory_index = defines.inventory.crafter_modules, max_icon_rows = 0},
+      {inventory_index = defines.inventory.crafter_trash,   max_icon_rows = 0},
+    }
+    personal_pylon.icon_draw_specification  = {scale = 0}
+    personal_pylon.tile_buildability_rules  = nil  -- EARS flooring rule; it follows the player anywhere
     personal_pylon.flags = {
       "not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable",
     }
     data:extend({personal_pylon})
+
+    -- Rabbasca's extension point: entity names in this mod-data are treated as warp pylons.
+    -- Rabbasca then registers ours on script_raised_built, re-registers it on
+    -- script_raised_teleported, and unregisters it when it is destroyed.
+    local warpers = data.raw["mod-data"]["rabbasca-warpers"]
+    if warpers and warpers.data.pylons then
+      warpers.data.pylons["armor-adventure-personal-warp-pylon"] = true
+    end
   end
 end

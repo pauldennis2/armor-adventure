@@ -126,6 +126,10 @@ atom-forge sprites); apia biosynthesizer sprites; Rabbasca (`rabbasca-warp-pylon
   That will error as soon as it runs. It needs the same guard regardless of the port.
 - Working notes mention "until/unless our PR is merged." It looks unmerged as of 0.24.4.
   We need a decision: wait on the PR, find another hook, or gate the feature off when the interface is missing.
+- **Resolved (2026-12-12):** Rabbasca has a supported hook, the `rabbasca-warpers` mod-data. Entity names in
+  `data.pylons` are treated as warp pylons: registered on `script_raised_built`, re-registered on
+  `script_raised_teleported`, unregistered via `on_object_destroyed`. `data-final-fixes.lua` adds our pylon there;
+  `control.lua` creates it with `raise_built` and raises a teleport event after each 10 tiles of movement.
 
 ## Verified not affected
 

@@ -50,7 +50,7 @@ data:extend({
   {
     type          = "ammo",
     name          = "neural-override-dart",
-    icon          = "__base__/graphics/icons/rocket.png",
+    icon          = "__armor-adventure__/graphics/icons/neural-override-dart.png",
     ammo_category = "rocket",
     ammo_type = {
       action = {
@@ -126,7 +126,7 @@ data:extend({
 {
     type       = "item",
     name       = "demolisher-heart",
-    icon       = "__base__/graphics/icons/heavy-armor.png",
+    icon       = "__armor-adventure__/graphics/icons/demolisher-heart.png",
     subgroup   = "armor-adventure-materials",
     order      = "z[demolisher-heart]",
     stack_size = 5,
@@ -150,7 +150,7 @@ data:extend({
   {
     type       = "item",
     name                      = "promethium-armor-chassis",
-    icon                      = "__space-age__/graphics/icons/tungsten-plate.png",
+    icon                      = "__armor-adventure__/graphics/icons/promethium-armor-chassis.png",
     subgroup                  = "armor-adventure-materials",
     order                     = "z[promethium-armor-chassis]",
     stack_size                = 10,
@@ -327,7 +327,7 @@ if mods["Moshine"] then
     {
       type        = "item",
       name        = "deosil-motion-data",
-      icon        = "__base__/graphics/icons/iron-plate.png",
+      icon        = "__armor-adventure__/graphics/icons/deosil-motion-data.png",
       icon_size   = 64,
       subgroup    = "moshine-processes",
       order       = "z[deosil-motion-data]",
@@ -337,7 +337,7 @@ if mods["Moshine"] then
     {
       type        = "item",
       name        = "widdershins-motion-data",
-      icon        = "__base__/graphics/icons/copper-plate.png",
+      icon        = "__armor-adventure__/graphics/icons/widdershins-motion-data.png",
       icon_size   = 64,
       subgroup    = "moshine-processes",
       order       = "z[widdershins-motion-data]",
@@ -386,7 +386,7 @@ if mods["panglia_planet"] then
     data:extend({{
       type         = "tool",
       name         = "panglia-essence-of-speed",
-      icon         = "__base__/graphics/icons/speed-module-3.png",
+      icon         = "__armor-adventure__/graphics/icons/essence_of_speed_sm.png",
       subgroup     = "armor-adventure-materials",
       order        = "z[panglia-essence-of-speed]",
       stack_size   = 50,
@@ -397,7 +397,7 @@ if mods["panglia_planet"] then
     data:extend({{
       type       = "item",
       name       = "panglia-essence-of-speed",
-      icon       = "__base__/graphics/icons/speed-module-3.png",
+      icon       = "__armor-adventure__/graphics/icons/essence_of_speed_sm.png",
       subgroup   = "armor-adventure-materials",
       order      = "z[panglia-essence-of-speed]",
       stack_size = 50,
@@ -455,7 +455,7 @@ if mods["planet-rabbasca"] then
     {
       type         = "item",
       name         = "vault-entry-pass",
-      icon         = "__base__/graphics/icons/advanced-circuit.png",
+      icon         = "__armor-adventure__/graphics/icons/vault-entry-pass.png",
       icon_size    = 64,
       subgroup     = "armor-adventure-materials",
       order        = "z[vault-entry-pass]",
@@ -509,7 +509,7 @@ data:extend({
   {
     type       = "item",
     name       = "cryovault-access-card",
-    icon       = "__base__/graphics/icons/electronic-circuit.png",
+    icon       = "__armor-adventure__/graphics/icons/cryovault-access-card.png",
     icon_size  = 64,
     subgroup   = "armor-adventure-materials",
     order      = "n[cryovault-access-card]",
@@ -518,7 +518,7 @@ data:extend({
   {
     type       = "item",
     name       = "cryo-core",
-    icon       = "__space-age__/graphics/icons/cryogenic-science-pack.png",
+    icon       = "__armor-adventure__/graphics/icons/cryo-core.png",
     icon_size  = 64,
     subgroup   = "armor-adventure-materials",
     order      = "n[cryo-core]",
@@ -546,7 +546,7 @@ data:extend({
   {
     type       = "item",
     name                      = "nauvis-armor-piece",
-    icon                      = "__base__/graphics/icons/medium-biter.png",
+    icon                      = "__armor-adventure__/graphics/icons/nauvis-armor-piece.png",
     icon_size                 = 64,
     subgroup                  = "armor-adventure-materials",
     order                     = "n[nauvis-armor-piece]",

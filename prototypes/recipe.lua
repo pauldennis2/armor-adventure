@@ -44,7 +44,7 @@ data:extend({
   {
     type               = "recipe",
     name               = "demolisher-heart-split",
-    icon               = "__base__/graphics/icons/heavy-armor.png",
+    icon               = "__armor-adventure__/graphics/icons/demolisher-heart.png",
     icon_size          = 64,
     subgroup           = "armor-adventure-materials",
     enabled            = false,
@@ -588,7 +588,7 @@ data:extend({{
   categories         = {"advanced-crafting"},
   subgroup           = "armor-adventure-materials",
   allow_productivity = true,
-  icon               = "__base__/graphics/icons/electronic-circuit.png",
+  icon               = "__armor-adventure__/graphics/icons/cryovault-access-card.png",
   icon_size          = 64,
   ingredients = {
     {type = "item",  name = "electronic-circuit", amount = 20},

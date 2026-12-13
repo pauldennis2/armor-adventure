@@ -527,7 +527,7 @@ data:extend({depot_ascent})
 data:extend({{
   type           = "simple-entity",
   name           = "big-demolisher-remains",
-  icon           = "__base__/graphics/icons/heavy-armor.png",
+  icon           = "__armor-adventure__/graphics/icons/demolisher-heart.png",
   icon_size      = 64,
   flags          = {"placeable-neutral", "not-blueprintable", "not-deconstructable"},
   render_layer   = "object",
@@ -809,6 +809,8 @@ if mods["planet-rabbasca"] then
   -- vault-entry-portal: placed by vault-entry-pass; on_built_entity teleports player and destroys it.
   local vault_portal = table.deepcopy(data.raw["container"]["iron-chest"])
   vault_portal.name           = "vault-entry-portal"
+  vault_portal.icon           = "__armor-adventure__/graphics/icons/vault-entry-portal.png"
+  vault_portal.icon_size      = 64
   vault_portal.next_upgrade   = nil
   vault_portal.minable        = {mining_time = 0.5, result = "vault-entry-pass"}
   vault_portal.inventory_size = 1
@@ -877,7 +879,7 @@ if mods["panglia_planet"] and mods["Moshine"] then
   data:extend({{
     type    = "plant",
     name    = "processing-grid-process-essence-of-speed",
-    icon    = "__base__/graphics/icons/speed-module-3.png",
+    icon    = "__armor-adventure__/graphics/icons/essence_of_speed_sm.png",
     flags   = {"placeable-neutral"},
     minable = {
       mining_particle = "wooden-particle",

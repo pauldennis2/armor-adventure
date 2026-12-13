@@ -769,13 +769,38 @@ end
 create_personal_beacon = function(player)
   local quality     = get_beacon_equip_quality(player)
   local entity_name = BEACON_ENTITY_BY_QUALITY[quality] or PERSONAL_BEACON_ENTITY
-  local beacon = player.surface.create_entity({
+  local pos         = player.physical_position
+  local beacon = player.physical_surface.create_entity({
     name     = entity_name,
-    position = {x = player.position.x, y = player.position.y - 1},
+    position = {x = pos.x, y = pos.y - 1},
     force    = player.force,
   })
   if beacon then beacon.destructible = false end
   storage.personal_beacons[player.index] = beacon
+end
+
+-- The beacon only follows the player within a surface, so after a surface change it is
+-- rebuilt on the new one, modules included. Not into the pocket dimension, though: there
+-- it waits on the surface the player left.
+local function move_personal_beacon_to_player(player)
+  if player.physical_surface.name:find("^pocket%-dimension%-") then return end
+  local old = storage.personal_beacons[player.index]
+  create_personal_beacon(player)
+  local new = storage.personal_beacons[player.index]
+  local from = old.get_module_inventory()
+  local to   = new and new.valid and new.get_module_inventory()
+  if from then
+    for i = 1, #from do
+      local stack = from[i]
+      if stack.valid_for_read then
+        local moved = to and to.insert(stack) or 0
+        if moved < stack.count then
+          player.insert({name = stack.name, count = stack.count - moved, quality = stack.quality.name})
+        end
+      end
+    end
+  end
+  old.destroy()
 end
 
 sync_personal_beacon = function(player)
@@ -788,6 +813,8 @@ sync_personal_beacon = function(player)
     if beacon.name ~= expected then
       destroy_personal_beacon(player)
       create_personal_beacon(player)
+    elseif beacon.surface ~= player.physical_surface then
+      move_personal_beacon_to_player(player)
     end
   elseif has_eq and not has_beacon then
     create_personal_beacon(player)
@@ -1252,8 +1279,8 @@ script.on_event(defines.events.on_player_changed_position, function(event)
   local player = game.players[event.player_index]
 
   local beacon = storage.personal_beacons[player.index]
-  if beacon and beacon.valid and beacon.surface == player.surface then
-    local pp = player.position
+  if beacon and beacon.valid and beacon.surface == player.physical_surface then
+    local pp = player.physical_position
     local tx = pp.x
     local ty = pp.y - 1
     local bp = beacon.position
@@ -1264,8 +1291,8 @@ script.on_event(defines.events.on_player_changed_position, function(event)
 
   if HAS_RABBASCA then
     local warp_pylon = storage.personal_warp_pylons[player.index]
-    if warp_pylon and warp_pylon.valid and warp_pylon.surface == player.surface then
-      local pp = player.position
+    if warp_pylon and warp_pylon.valid and warp_pylon.surface == player.physical_surface then
+      local pp = player.physical_position
       local wp = warp_pylon.position
       if (pp.x - wp.x)^2 + (pp.y - wp.y)^2 > 1 then
         warp_pylon.teleport({x = pp.x, y = pp.y})
@@ -1286,6 +1313,8 @@ end)
 script.on_event(defines.events.on_player_changed_surface, function(event)
   local player = game.players[event.player_index]
   storage.spark_last_pos[player.index] = nil
+  sync_personal_beacon(player)
+  if HAS_RABBASCA then sync_personal_warp_pylon(player) end
   if player.surface.name == "aquilo-fulgoran-depot" then
     aquilo_quest.rebuild_depot_renders()
   end
@@ -1321,26 +1350,21 @@ destroy_personal_warp_pylon = function(player)
   storage.personal_warp_pylons[player.index]    = nil
   storage.personal_warp_pylon_pos[player.index] = nil
   if not pylon or not pylon.valid then return end
-  -- Rabbasca only exposes this interface if/when our PR is merged; without the guard,
-  -- removing the armor or the pylon equipment crashes the game.
-  if remote.interfaces["rabbasca_warp_pylons"] then
-    remote.call("rabbasca_warp_pylons", "unregister_pylon", pylon.unit_number)
-  end
-  pylon.destroy()
+  pylon.destroy()  -- Rabbasca unregisters it via on_object_destroyed
 end
 
+-- Our pylon entity is listed in Rabbasca's "rabbasca-warpers" mod-data (data-final-fixes.lua),
+-- so raise_built is all it takes for Rabbasca to register it in its warp network.
 create_personal_warp_pylon = function(player)
-  local pylon = player.surface.create_entity({
-    name     = PERSONAL_WARP_PYLON_ENTITY,
-    position = player.position,
-    force    = player.force,
+  local pylon = player.physical_surface.create_entity({
+    name       = PERSONAL_WARP_PYLON_ENTITY,
+    position   = player.physical_position,
+    force      = player.force,
+    raise_built = true,
   })
-  if not pylon then return end
+  if not (pylon and pylon.valid) then return end
   storage.personal_warp_pylons[player.index]    = pylon
-  storage.personal_warp_pylon_pos[player.index] = {x = player.position.x, y = player.position.y}
-  if remote.interfaces["rabbasca_warp_pylons"] then
-    remote.call("rabbasca_warp_pylons", "register_pylon", pylon)
-  end
+  storage.personal_warp_pylon_pos[player.index] = {x = pylon.position.x, y = pylon.position.y}
 end
 
 sync_personal_warp_pylon = function(player)
@@ -1348,6 +1372,11 @@ sync_personal_warp_pylon = function(player)
   local has_eq    = player.character and has_personal_warp_pylon_equip(player)
   local pylon     = storage.personal_warp_pylons[player.index]
   local has_pylon = pylon and pylon.valid
+  -- Player changed surface: the pylon only follows within a surface, so rebuild it here.
+  if has_eq and has_pylon and pylon.surface ~= player.physical_surface then
+    destroy_personal_warp_pylon(player)
+    has_pylon = false
+  end
   if has_eq and not has_pylon then
     create_personal_warp_pylon(player)
   elseif not has_eq and has_pylon then
@@ -1520,16 +1549,21 @@ script.on_nth_tick(60, function()
     end
   end
 
-  -- Warp pylon: re-register with Rabbasca when the pylon has moved > 20 tiles.
-  if remote.interfaces["rabbasca_warp_pylons"] and storage.personal_warp_pylons then
+  -- Warp pylon: the pylon follows the player via plain teleports (no event), so Rabbasca's
+  -- chunk coverage goes stale. Once it has moved > 10 tiles, raise script_raised_teleported,
+  -- which makes Rabbasca re-register it at the new position. At most once per second.
+  if HAS_RABBASCA and storage.personal_warp_pylons then
     for _, player in pairs(game.players) do
       local pylon = storage.personal_warp_pylons[player.index]
       if pylon and pylon.valid then
         local last = storage.personal_warp_pylon_pos and storage.personal_warp_pylon_pos[player.index]
         local pp = pylon.position
-        if not last or (pp.x - last.x)^2 + (pp.y - last.y)^2 > 400 then
-          remote.call("rabbasca_warp_pylons", "unregister_pylon", pylon.unit_number)
-          remote.call("rabbasca_warp_pylons", "register_pylon",   pylon)
+        if not last or (pp.x - last.x)^2 + (pp.y - last.y)^2 > 100 then
+          script.raise_script_teleported{
+            entity            = pylon,
+            old_surface_index = pylon.surface_index,
+            old_position      = last or pp,
+          }
           storage.personal_warp_pylon_pos[player.index] = {x = pp.x, y = pp.y}
         end
       end

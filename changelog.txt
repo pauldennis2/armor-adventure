@@ -23,8 +23,11 @@ Date: 2026-12-12
     - Essence of speed can now only be planted in compute farms, including Tenebris Prime's
       bioluminescent compute farm.
   Graphics:
-    - New graphic for essence of speed nodes.
+    - New graphic for essence of speed (item, nodes, and planted in compute farms).
     - The personal warp pylon and its technology now use the Rabbasca conduit icon.
+    - New icons for the promethium armor chassis, deosil and widdershins motion data, the cryovault
+      access card, the vault entry pass, the vault entry portal, the cryo core, the demolisher
+      heart, the neural override dart, and the ablative chitocarbon shell.
   Bugfixes:
     - Fixed the Massive Lightning Funnel sometimes never producing a gem even though its buffer
       showed as full.
@@ -32,8 +35,8 @@ Date: 2026-12-12
     - Saves where Aquilo signal scanning finished unnoticed now announce the signal source's
       location (or restart scanning if the source is gone).
     - Fixed a missing icon with Moshine 1.2.
-    - Fixed a possible error when registering the personal warp pylon if Rabbasca's warp network
-      interface is unavailable.
+    - Fixed the personal warp pylon never warping anything in. It now joins Rabbasca's warp
+      network, and follows the player to other planets.
     - Fixed a crash when removing armor (or the personal warp pylon) with Rabbasca installed.
 ---------------------------------------------------------------------------------------------------
 Version: 0.2.1

@@ -250,7 +250,7 @@ data:extend({
   {
     type             = "technology",
     name             = "big-demolisher-hunt",
-    icon             = "__base__/graphics/icons/heavy-armor.png",
+    icon             = "__armor-adventure__/graphics/icons/demolisher-heart.png",
     icon_size        = 64,
     prerequisites    = {"mech-armor-mk2"},
     research_trigger = {type = "mine-entity", entities = {"big-demolisher-remains"}},
@@ -418,7 +418,7 @@ data:extend({
   {
     type             = "technology",
     name             = "cryo-core-acquired",
-    icon             = "__space-age__/graphics/icons/cryogenic-science-pack.png",
+    icon             = "__armor-adventure__/graphics/icons/cryo-core.png",
     icon_size        = 64,
     prerequisites    = {"aquilo-scanning-complete"},
     research_trigger = {type = "mine-entity", entities = {"vault-card-reader"}},
