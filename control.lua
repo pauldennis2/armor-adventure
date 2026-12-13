@@ -384,6 +384,79 @@ sync_acs_crafting_bonus = function(player)
   end
 end
 
+-- Promethium-only equipment hint. Grids that don't accept the armor-adventure-mk2
+-- category (e.g. the regular mech armor) refuse this equipment at the engine level, and
+-- Factorio raises no event for a refused placement. So instead: when a player picks up
+-- Promethium-only equipment while such a grid is on screen, print a (throttled) hint.
+local MK2_EQUIP_CATEGORY   = "armor-adventure-mk2"
+local EQUIP_HINT_COOLDOWN  = 30 * 60   -- ticks between hints per player
+local mk2_only_item_cache  = {}        -- item name -> bool (derived from prototypes; deterministic)
+
+local function is_mk2_only_item(item_name)
+  local cached = mk2_only_item_cache[item_name]
+  if cached ~= nil then return cached end
+  local result = false
+  local item = prototypes.item[item_name]
+  local eq   = item and item.place_as_equipment_result
+  if eq then
+    local has_mk2, has_other = false, false
+    for _, cat in pairs(eq.equipment_categories) do
+      if cat == MK2_EQUIP_CATEGORY then has_mk2 = true else has_other = true end
+    end
+    result = has_mk2 and not has_other
+  end
+  mk2_only_item_cache[item_name] = result
+  return result
+end
+
+-- Grid of the armor the player is wearing (the grid belongs to the armor item, not the
+-- character entity).
+local function get_worn_armor_grid(player)
+  local inv = player.get_inventory(defines.inventory.character_armor)
+  local armor = inv and inv[1]
+  return armor and armor.valid_for_read and armor.grid or nil
+end
+
+-- The equipment grid the player is most likely looking at, if any GUI is open: the grid
+-- of the opened thing (armor item, vehicle, …) when it has one, otherwise the worn
+-- armor's grid (shown alongside the character inventory).
+local function get_visible_grid(player)
+  local gui = player.opened_gui_type
+  if not gui or gui == defines.gui_type.none then return nil end
+  local opened = player.opened
+  if opened then
+    local ok, grid = pcall(function() return opened.grid end)
+    if ok and grid then return grid end
+  end
+  return get_worn_armor_grid(player)
+end
+
+local function grid_accepts_mk2(grid)
+  for _, cat in pairs(grid.prototype.equipment_categories) do
+    if cat == MK2_EQUIP_CATEGORY then return true end
+  end
+  return false
+end
+
+script.on_event(defines.events.on_player_cursor_stack_changed, function(event)
+  local player = game.get_player(event.player_index)
+  if not player then return end
+  local stack = player.cursor_stack
+  if not (stack and stack.valid_for_read and is_mk2_only_item(stack.name)) then return end
+  local grid = get_visible_grid(player)
+  -- TEMP DIAGNOSTIC (remove once the hint is confirmed working in-game): log-file only.
+  local gui_name = "?"
+  for k, v in pairs(defines.gui_type) do if v == player.opened_gui_type then gui_name = k end end
+  log("[aa-debug] equip hint: item=" .. stack.name .. " gui=" .. gui_name
+      .. " grid=" .. (grid and serpent.line(grid.prototype.equipment_categories) or "nil"))
+  if not grid or grid_accepts_mk2(grid) then return end
+  storage.equip_hint_tick = storage.equip_hint_tick or {}
+  local last = storage.equip_hint_tick[player.index]
+  if last and game.tick - last < EQUIP_HINT_COOLDOWN then return end
+  storage.equip_hint_tick[player.index] = game.tick
+  player.print({"armor-adventure.promethium-only-equipment", "[item=" .. stack.name .. "]", stack.prototype.localised_name})
+end)
+
 script.on_event(defines.events.on_equipment_inserted, function(event)
   local eq_name = event.equipment.name
   local group   = UNIQUE_EQUIPMENT[eq_name]
@@ -1112,8 +1185,8 @@ script.on_event(defines.events.on_gui_opened, function(event)
   elseif entity.name == "vault-tunnel-exit" then
     player.opened = nil
     open_vault_exit_gui(player)
-  elseif entity.name == "massive-lightning-funnel-mk2" then
-    quests.on_mlf2_opened(player, entity)
+  elseif entity.name == "massive-lightning-collector" then
+    quests.on_funnel_opened(player, entity)
   end
 end)
 
@@ -1143,7 +1216,9 @@ script.on_event(defines.events.on_gui_closed, function(event)
   if event.gui_type == defines.gui_type.entity and event.entity then
     local ent = event.entity
     if not ent.valid then return end
-    if ent.name == "constant-combinator"
+    if ent.name == "massive-lightning-funnel-crafter" then
+      quests.on_funnel_closed(game.players[event.player_index], ent)
+    elseif ent.name == "constant-combinator"
        and ent.surface.name == "aquilo-fulgoran-depot" then
       aquilo_quest.check_combinator_puzzle(ent)
     elseif ent.name == "vault-card-reader" then
@@ -1246,7 +1321,11 @@ destroy_personal_warp_pylon = function(player)
   storage.personal_warp_pylons[player.index]    = nil
   storage.personal_warp_pylon_pos[player.index] = nil
   if not pylon or not pylon.valid then return end
-  remote.call("rabbasca_warp_pylons", "unregister_pylon", pylon.unit_number)
+  -- Rabbasca only exposes this interface if/when our PR is merged; without the guard,
+  -- removing the armor or the pylon equipment crashes the game.
+  if remote.interfaces["rabbasca_warp_pylons"] then
+    remote.call("rabbasca_warp_pylons", "unregister_pylon", pylon.unit_number)
+  end
   pylon.destroy()
 end
 

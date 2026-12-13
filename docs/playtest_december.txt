@@ -1,0 +1,13 @@
+Gleba
+
+ - Mind controlled pentapods are a bit slow - possibly look at increasing their speed
+ - Pentapod tissue samples should have a 5m spoil timer by default
+
+Fulgora
+
+    Unknown key on the mk2 gem
+    Something weird going on with the placement cursor for the mk2 funnel - it has the icon of lightning gem and doesn't show the normal "building ghost" when on the cursor
+    MK2 has no progress bar. This is bad UX/less exciting. Can we still show the charge bar for the lightning?
+Overall
+
+    The mech armor correctly but silently rejects the unique equipment introduced by the mod. Should have an error message

@@ -4,10 +4,12 @@ Date: 2026-12-12
   Major Features:
     - Updated for Factorio 2.1. This version requires Factorio 2.1 and no longer loads on 2.0.
   Features:
-    - Added the Massive Lightning Funnel Mk 2, unlocked alongside the original funnel. It accepts
-      modules (quality modules improve the quality of the gems it produces; productivity is not
-      allowed) and stores gems in its own output slot instead of dropping them on the ground.
-      Gems can be removed by hand or by inserters.
+    - The Massive Lightning Funnel now accepts modules: quality modules improve the quality of
+      the gems it produces, and productivity modules yield bonus gems. Gems are stored in its own
+      output slot instead of being dropped on the ground, and can be removed by hand or by
+      inserters. Click the funnel to open it; click or ctrl-click while holding modules to insert
+      them, or ctrl-click with an empty hand to take the gems. Existing funnels keep working.
+    - The Massive Lightning Funnel's base charging efficiency is now 50% (was 40%).
     - Added a quality upgrade recipe for the Rabbasca warp pylon.
   Changes:
     - The Equipment Quality Gate setting is now on by default.
@@ -32,6 +34,7 @@ Date: 2026-12-12
     - Fixed a missing icon with Moshine 1.2.
     - Fixed a possible error when registering the personal warp pylon if Rabbasca's warp network
       interface is unavailable.
+    - Fixed a crash when removing armor (or the personal warp pylon) with Rabbasca installed.
 ---------------------------------------------------------------------------------------------------
 Version: 0.2.1
 Date: 2026-06-05

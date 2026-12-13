@@ -51,17 +51,40 @@ function M.refresh()
     refresh()
 end
 
--- Massive Lightning Funnel Mk 2 GUI hook (on_gui_opened is owned by control.lua).
-function M.on_mlf2_opened(player, funnel)
-    fulgora.on_mlf2_opened(player, funnel)
+-- Massive Lightning Funnel GUI hooks (on_gui_opened/closed are owned by control.lua).
+function M.on_funnel_opened(player, funnel)
+    fulgora.on_opened(player, funnel)
 end
+
+function M.on_funnel_closed(player, crafter)
+    fulgora.on_gui_closed(player, crafter)
+end
+
+-- Clicks on a Massive Lightning Funnel. Lightning attractors have no GUI, so no
+-- on_gui_opened fires for them; these inputs stand in for the hidden crafter instead.
+--   left-click: insert held modules, else open the crafter's GUI
+--   ctrl-click: insert held modules, else (empty hand) take the gems
+local function funnel_clicked(event, open_gui)
+    local sel = event.selected_prototype
+    if not (sel and sel.name == "massive-lightning-collector") then return end
+    local player = game.get_player(event.player_index)
+    if not player then return end
+    local entity = player.selected
+    if not (entity and entity.valid and entity.name == "massive-lightning-collector") then return end
+    if not player.can_reach_entity(entity) then return end
+    if fulgora.insert_cursor_modules(player, entity) then return end
+    if open_gui then fulgora.on_opened(player, entity) else fulgora.take_output(player, entity) end
+end
+
+script.on_event("armor-adventure-open-gui",      function(event) funnel_clicked(event, true)  end)
+script.on_event("armor-adventure-fast-transfer", function(event) funnel_clicked(event, false) end)
 
 -- Re-register tick 59 on every game load (game is nil here; closures are valid).
 script.on_load(function()
     script.on_nth_tick(59, make_always_handler())
 end)
 
--- MLC: drain every tick (MLCs are registered via the built events below).
+-- Lightning funnels: drain every tick (funnels are registered via the built events below).
 -- Nauvis emitter: charge every 60 ticks, attract biters every 300 ticks.
 -- NOTE: each interval has one combined handler — on_nth_tick(N, fn) replaces the
 -- previous registration for that N, so all callers for a given interval are merged here.
@@ -71,6 +94,7 @@ script.on_nth_tick(1, function()
 end)
 script.on_nth_tick(20, function()
     gleba.on_tick_follow()
+    fulgora.on_tick_gui()
     if castra then castra.on_tick_laser() end
 end)
 -- on_nth_tick(60) is owned by control.lua; nauvis charging is dispatched via M.on_tick_60().
@@ -100,7 +124,6 @@ local BUILT_FILTER = {
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
     {filter = "name", name = "massive-lightning-collector"},
-    {filter = "name", name = "massive-lightning-funnel-mk2"},
 }
 if HAS_RABBASCA then
     table.insert(BUILT_FILTER, {filter = "name", name = "vault-entry-portal"})
@@ -110,8 +133,7 @@ local function on_entity_built(event)
     if     name == "harvester"             then gleba.register_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.register_emitter(event.entity, event.player_index)
     elseif name == "aquilo-elevator-shaft" then aquilo.register_elevator(event.entity); refresh()
-    elseif name == "massive-lightning-collector" then fulgora.register_mlc(event.entity)
-    elseif name == "massive-lightning-funnel-mk2" then fulgora.register_mlf2(event.entity)
+    elseif name == "massive-lightning-collector" then fulgora.register(event.entity)
     elseif name == "vault-entry-portal" and rabbasca then
         local player = event.player_index and game.players[event.player_index]
         if event.entity.surface.name ~= "rabbasca" then
@@ -137,7 +159,7 @@ local MINED_FILTER = {
     {filter = "name", name = "harvester"},
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
-    {filter = "name", name = "massive-lightning-funnel-mk2"},
+    {filter = "name", name = "massive-lightning-collector"},
 }
 if HAS_CASTRA then
     table.insert(MINED_FILTER, {filter = "name", name = "simulac-core-remains"})
@@ -150,7 +172,7 @@ local function on_entity_mined(event)
     if     name == "harvester"             then gleba.unregister_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.unregister_emitter(event.entity)
     elseif name == "aquilo-elevator-shaft" then aquilo.unregister_elevator(event.entity); refresh()
-    elseif name == "massive-lightning-funnel-mk2" then fulgora.on_mlf2_removed(event)
+    elseif name == "massive-lightning-collector" then fulgora.on_removed(event)
     elseif name == "simulac-core-remains" and castra then
         local player      = event.player_index and game.players[event.player_index]
         local core_quality = storage.simulac_pending_core_quality

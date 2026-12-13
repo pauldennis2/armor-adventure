@@ -87,16 +87,7 @@ data:extend({
     order        = "f[massive-lightning-collector]",
     stack_size   = 5,
   },
-  {
-    type         = "item",
-    name         = "massive-lightning-funnel-mk2",
-    icon         = "__space-age__/graphics/icons/lightning-collector.png",  -- placeholder, same as Mk 1
-    place_result = "massive-lightning-funnel-mk2",
-    subgroup     = "armor-adventure-machines",
-    order        = "f[massive-lightning-collector]-b[mk2]",
-    stack_size   = 5,
-  },
-  -- Scripted ingredient: quests/fulgora.lua inserts one into a Mk 2 funnel each time
+  -- Scripted ingredient: quests/fulgora.lua inserts one into a funnel's crafter each time
   -- its lightning buffer fills. Never obtainable otherwise.
   {
     type                    = "item",

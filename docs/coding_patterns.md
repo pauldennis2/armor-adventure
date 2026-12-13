@@ -58,12 +58,11 @@ Each event type can only have **one handler per mod**. A second `script.on_event
 Current ownership:
 | Handler | Owner |
 |---|---|
-| `on_nth_tick(1)` | `quests.lua` (MLC drain) |
-| `on_nth_tick(20)` | `quests.lua` (Castra laser attack) |
+| `on_nth_tick(1)` | `quests.lua` (lightning funnel drain) |
+| `on_nth_tick(20)` | `quests.lua` (Castra laser attack, funnel charge panel, Gleba follow) |
 | `on_nth_tick(30)` | `control.lua` (combat roboport) |
 | `on_nth_tick(59)` | `quests.lua` (dynamic — planet quest) |
 | `on_nth_tick(60)` | `control.lua` (time stopper, fridge, warp pylon) |
-| `on_nth_tick(300)` | `quests.lua` (MLC rescan) |
 | `on_nth_tick(3600)` | `quests.lua` (Castra meter drain) |
 | `on_entity_died` | `quests.lua` |
 | `on_script_trigger_effect` | `quests.lua` |

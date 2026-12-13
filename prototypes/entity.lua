@@ -153,11 +153,22 @@ mc_proj.action = {
 }
 data:extend({mc_proj})
 
--- Massive Lightning Collector: 10× attraction range, 4×4 footprint, no grid output.
+-- Massive Lightning Funnel: a composite of two entities on the same tiles.
+--   * massive-lightning-collector (lightning-attractor): the real, visible entity the
+--     player places, hovers, opens and mines: 10× attraction range, 4×4 footprint, no grid
+--     output. The build preview, charge bar, and quality-scaled range/efficiency all come
+--     from the engine.
+--   * massive-lightning-funnel-crafter (assembling-machine): hidden, unselectable, no
+--     collision or graphics. Its fixed recipe turns a scripted token into a gem, so module
+--     slots, beacons and quality rolls use native crafting-machine logic, and gems land in
+--     its output slot instead of on the ground.
+-- quests/fulgora.lua creates/destroys the crafter alongside the funnel, inserts a token
+-- when the funnel's buffer fills, and opens the crafter's GUI when the funnel is clicked.
 local massive_lc = table.deepcopy(data.raw["lightning-attractor"]["lightning-collector"])
 massive_lc.name                           = "massive-lightning-collector"
 massive_lc.minable                        = {mining_time = 0.5, result = "massive-lightning-collector"}
 massive_lc.max_health                     = 2000
+massive_lc.efficiency                     = 0.5  -- vanilla collector: 0.4. Quality scales this as usual.
 massive_lc.range_elongation               = 250.0
 massive_lc.collision_box                  = {{-1.7, -1.7}, {1.7, 1.7}}
 massive_lc.selection_box                  = {{-2, -2}, {2, 2}}
@@ -178,57 +189,42 @@ local cg = massive_lc.chargable_graphics
 shift_layers(cg.picture,             0, -2)
 shift_layers(cg.charge_animation,    0, -2)
 shift_layers(cg.discharge_animation, 0, -2)
-data:extend({massive_lc})
 
--- Massive Lightning Funnel Mk 2: a composite of two entities on the same tiles.
---   * massive-lightning-funnel-mk2 (lightning-attractor): the real, visible entity the
---     player places, hovers, opens and mines. Identical to Mk 1, so the build preview,
---     charge bar, and quality-scaled range/efficiency all come from the engine.
---   * massive-lightning-funnel-mk2-crafter (assembling-machine): hidden, unselectable,
---     no collision or graphics. Its fixed recipe turns a scripted token into a gem, so
---     module slots, beacons and quality rolls use native crafting-machine logic, and gems
---     land in its output slot instead of on the ground.
--- quests/fulgora.lua creates/destroys the crafter alongside the funnel, inserts a token
--- when the funnel's buffer fills, and shows the crafter's module + output inventories in
--- a panel attached to the funnel's GUI.
-local mlf2 = table.deepcopy(massive_lc)
-mlf2.name    = "massive-lightning-funnel-mk2"
-mlf2.minable = {mining_time = 0.5, result = "massive-lightning-funnel-mk2"}
-
-local mlf2_crafter = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-3"])
-mlf2_crafter.name                       = "massive-lightning-funnel-mk2-crafter"
-mlf2_crafter.icon                       = massive_lc.icon
-mlf2_crafter.icon_size                  = massive_lc.icon_size
-mlf2_crafter.icons                      = massive_lc.icons
-mlf2_crafter.minable                    = nil
-mlf2_crafter.selectable_in_game         = false
-mlf2_crafter.allow_copy_paste           = false
-mlf2_crafter.hidden                     = true
-mlf2_crafter.hidden_in_factoriopedia    = true
-mlf2_crafter.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable", "not-flammable", "hide-alt-info"}
+local funnel_crafter = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-3"])
+funnel_crafter.name                       = "massive-lightning-funnel-crafter"
+funnel_crafter.localised_name             = {"entity-name.massive-lightning-collector"}
+funnel_crafter.icon                       = massive_lc.icon
+funnel_crafter.icon_size                  = massive_lc.icon_size
+funnel_crafter.icons                      = massive_lc.icons
+funnel_crafter.minable                    = nil
+funnel_crafter.selectable_in_game         = false
+funnel_crafter.allow_copy_paste           = false
+funnel_crafter.hidden                     = true
+funnel_crafter.hidden_in_factoriopedia    = true
+funnel_crafter.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable", "not-flammable", "hide-alt-info"}
 -- Same footprint as the funnel (so beacons in range of the funnel affect it), but no
 -- collision layers: it sits underneath the funnel without blocking anything.
-mlf2_crafter.collision_box              = massive_lc.collision_box
-mlf2_crafter.selection_box              = massive_lc.selection_box
-mlf2_crafter.collision_mask             = {layers = {}}
-mlf2_crafter.crafting_categories        = {"lightning-funnel-charging"}
-mlf2_crafter.fixed_recipe               = "massive-lightning-funnel-mk2-gem"
-mlf2_crafter.crafting_speed             = 1
-mlf2_crafter.module_slots               = 4
-mlf2_crafter.allowed_effects            = {"speed", "consumption", "pollution", "quality"}  -- no productivity: no free gems
-mlf2_crafter.energy_source              = {type = "void"}
-mlf2_crafter.energy_usage               = "1kW"
-mlf2_crafter.fluid_boxes                = nil
-mlf2_crafter.fluid_boxes_off_when_no_fluid_recipe = nil
-mlf2_crafter.graphics_set               = {}      -- invisible; the funnel draws itself
-mlf2_crafter.circuit_connector          = nil
-mlf2_crafter.circuit_wire_max_distance  = 0
-mlf2_crafter.next_upgrade               = nil
-mlf2_crafter.fast_replaceable_group     = nil
-mlf2_crafter.factoriopedia_simulation   = nil
-mlf2_crafter.corpse                     = nil
-mlf2_crafter.dying_explosion            = nil
-data:extend({mlf2, mlf2_crafter})
+funnel_crafter.collision_box              = massive_lc.collision_box
+funnel_crafter.selection_box              = massive_lc.selection_box
+funnel_crafter.collision_mask             = {layers = {}}
+funnel_crafter.crafting_categories        = {"lightning-funnel-charging"}
+funnel_crafter.fixed_recipe               = "massive-lightning-funnel-gem"
+funnel_crafter.crafting_speed             = 1
+funnel_crafter.module_slots               = 4
+funnel_crafter.allowed_effects            = {"speed", "consumption", "pollution", "quality", "productivity"}
+funnel_crafter.energy_source              = {type = "void"}
+funnel_crafter.energy_usage               = "1kW"
+funnel_crafter.fluid_boxes                = nil
+funnel_crafter.fluid_boxes_off_when_no_fluid_recipe = nil
+funnel_crafter.graphics_set               = {}      -- invisible; the funnel draws itself
+funnel_crafter.circuit_connector          = nil
+funnel_crafter.circuit_wire_max_distance  = 0
+funnel_crafter.next_upgrade               = nil
+funnel_crafter.fast_replaceable_group     = nil
+funnel_crafter.factoriopedia_simulation   = nil
+funnel_crafter.corpse                     = nil
+funnel_crafter.dying_explosion            = nil
+data:extend({massive_lc, funnel_crafter})
 
 -- Armor Forging Station: assembling-machine-3 restricted to armor-forging category.
 -- Quality and productivity effects/modules are intentionally blocked.

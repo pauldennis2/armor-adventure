@@ -254,30 +254,17 @@ data:extend({
     },
     results = {{type = "item", name = "massive-lightning-collector", amount = 1}},
   },
-  -- Mk 2: the Mk 1 funnel fused with an assembler, so gems are crafted (with module
-  -- quality) into an output slot instead of dropping on the ground.
-  {
-    type             = "recipe",
-    name             = "massive-lightning-funnel-mk2",
-    enabled          = false,
-    energy_required  = 10,
-    ingredients = {
-      {type = "item", name = "massive-lightning-collector", amount = 1},
-      {type = "item", name = "assembling-machine-3",        amount = 1},
-      {type = "item", name = "processing-unit",             amount = 20},
-    },
-    results = {{type = "item", name = "massive-lightning-funnel-mk2", amount = 1}},
-  },
-  -- Fixed recipe of the Mk 2 funnel. The token is inserted by script; quality comes from
-  -- the machine's modules/beacons via the normal crafting quality roll.
+  -- Fixed recipe of the funnel's hidden crafter. The token is inserted by script; quality
+  -- comes from the machine's modules/beacons via the normal crafting quality roll.
   {
     type                      = "recipe",
-    name                      = "massive-lightning-funnel-mk2-gem",
+    name                      = "massive-lightning-funnel-gem",
+    localised_name            = {"item-name.charged-lightning-gem"},
     categories                = {"lightning-funnel-charging"},
     enabled                   = true,
     hide_from_player_crafting = true,
     energy_required           = 1,
-    allow_productivity        = false,
+    allow_productivity        = true,
     allow_quality             = true,
     auto_recycle              = false,
     ingredients = {{type = "item", name = "lightning-charge-token", amount = 1}},
@@ -686,7 +673,7 @@ do
     "pocket-dimension-generator", "armor-forging-station", "bio-interface",
     "pentapod-tissue-samples-from-biomass", "quantum-coil",
     "harvester", "neural-override-dart", "massive-lightning-collector",
-    "massive-lightning-funnel-mk2", "massive-lightning-funnel-mk2-gem",
+    "massive-lightning-funnel-gem",
     "pheromone-emitter", "nauvis-armor-piece", "cryovault-access-card",
     "thermodynamic-regulator", "aquilo-elevator-shaft", "aquilo-elevator-dig",
     "personal-tesla-turret", "unstable-magnetized-data-core",
