@@ -84,6 +84,28 @@ data:extend({
     order        = "f[massive-lightning-collector]",
     stack_size   = 5,
   },
+  {
+    type         = "item",
+    name         = "massive-lightning-funnel-mk2",
+    icon         = "__space-age__/graphics/icons/lightning-collector.png",  -- placeholder, same as Mk 1
+    place_result = "massive-lightning-funnel-mk2",
+    subgroup     = "armor-adventure-machines",
+    order        = "f[massive-lightning-collector]-b[mk2]",
+    stack_size   = 5,
+  },
+  -- Scripted ingredient: quests/fulgora.lua inserts one into a Mk 2 funnel each time
+  -- its lightning buffer fills. Never obtainable otherwise.
+  {
+    type                    = "item",
+    name                    = "lightning-charge-token",
+    icon                    = "__base__/graphics/icons/signal/signal_E.png",
+    hidden                  = true,
+    hidden_in_factoriopedia = true,
+    auto_recycle            = false,
+    subgroup                = "armor-adventure-materials",
+    order                   = "z[lightning-charge-token]",
+    stack_size              = 1,
+  },
 })
 
 data:extend({
@@ -355,7 +377,7 @@ if mods["Moshine"] then
     {
       type       = "item",
       name       = "vortex-data-card",
-      icon       = "__Moshine__/graphics/icons/datacell-solved-equation.png",
+      icon       = "__Moshine__/graphics/icons/data/datacell-solved-equation.png",
       icon_size  = 64,
       subgroup   = "moshine-processes",
       order      = "z[vortex-data-card]",

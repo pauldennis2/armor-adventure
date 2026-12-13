@@ -60,7 +60,7 @@ local function spawn_signal_source(surface)
 
     if not (ent and ent.valid) then
         game.print("[color=red][armor-adventure] ERROR: failed to spawn aquilo-signal-source — report this bug.[/color]")
-        return
+        return nil
     end
 
     rendering.draw_text{
@@ -73,28 +73,72 @@ local function spawn_signal_source(surface)
         alignment     = "center",
         time_to_live  = 36000,
     }
+    return ent
+end
+
+local function gps_tag(ent)
+    return string.format("[gps=%d,%d,%s]", math.floor(ent.position.x), math.floor(ent.position.y), ent.surface.name)
 end
 
 local function complete_scanning(state)
     local surface = get_aquilo_surface()
-    if surface then spawn_signal_source(surface) end
-    state.complete = true
-    game.print("[color=cyan]Scanning complete — the signal source has been pinpointed. Go investigate it.[/color]")
+    local ent = surface and spawn_signal_source(surface)
+    state.complete         = true
+    state.recovery_checked = true
+    state.source           = ent
+    if ent then
+        game.print("[color=cyan]Scanning complete — the signal source has been pinpointed at " .. gps_tag(ent) .. ". Go investigate it.[/color]")
+    else
+        game.print("[color=cyan]Scanning complete — the signal source has been pinpointed. Go investigate it.[/color]")
+    end
+end
+
+-- One-time repair for saves where scanning finished but Signal Triangulation was never
+-- researched (e.g. scanning used to run before the investigation tech was researched,
+-- so the source could spawn unnoticed). Re-announce the source if it still exists;
+-- otherwise restart scanning so a new one spawns.
+local function recover_completed_scan(state, surface)
+    state.recovery_checked = true
+    local src = state.source
+    if not (src and src.valid) then
+        src = surface.find_entities_filtered({name = "aquilo-signal-source", limit = 1})[1]
+    end
+    if src then
+        state.source = src
+        game.print("[color=cyan]The anomalous signal source is waiting at " .. gps_tag(src) .. ". Go investigate it.[/color]")
+    else
+        state.progress      = 0
+        state.notified_half = false
+        state.complete      = false
+        state.source        = nil
+        game.print("[color=cyan]The anomalous signal has been lost. Scanning must start again.[/color]")
+    end
 end
 
 local function on_tick_59_scanning()
     init_scanning()
     local state = storage.aquilo_scanning
-    if state.complete then return end
+    if state.complete and state.recovery_checked then return end
 
-    local done = game.forces["player"].technologies["aquilo-scanning-complete"]
+    local techs = game.forces["player"].technologies
+    local done = techs["aquilo-scanning-complete"]
     if done and done.researched then
-        state.complete = true
+        state.complete         = true
+        state.recovery_checked = true
         return
     end
 
+    -- Scanning only starts once "Aquilo signal investigation" has been researched.
+    local investigation = techs["armor-adventure-aquilo"]
+    if not (investigation and investigation.researched) then return end
+
     local surface = get_aquilo_surface()
     if not surface then return end
+
+    if state.complete then
+        recover_completed_scan(state, surface)
+        return
+    end
 
     local radars = surface.find_entities_filtered({type = "radar", force = "player"})
     local count  = 0

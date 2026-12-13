@@ -343,6 +343,7 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "massive-lightning-collector"},
+      {type = "unlock-recipe", recipe = "massive-lightning-funnel-mk2"},
       {type = "unlock-recipe", recipe = "promethium-armor-electronics"},
     },
   },

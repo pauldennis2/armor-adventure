@@ -180,6 +180,51 @@ shift_layers(cg.charge_animation,    0, -2)
 shift_layers(cg.discharge_animation, 0, -2)
 data:extend({massive_lc})
 
+-- Massive Lightning Funnel Mk 2: a composite of two entities on the same tiles.
+--   * massive-lightning-funnel-mk2 (assembling-machine): the selectable/minable part.
+--     No graphics of its own. Fixed recipe turns a scripted token into a gem, so module
+--     slots, beacons, and quality rolls all use the engine's native crafting-machine logic,
+--     and gems land in its output slot instead of on the ground.
+--   * massive-lightning-funnel-mk2-attractor (lightning-attractor): hidden, unselectable
+--     copy of the Mk 1 funnel that absorbs lightning and provides all the visuals.
+-- quests/fulgora.lua creates/destroys the attractor alongside the machine and inserts a
+-- token when the attractor's buffer fills.
+local mlf2_attractor = table.deepcopy(massive_lc)
+mlf2_attractor.name                    = "massive-lightning-funnel-mk2-attractor"
+mlf2_attractor.minable                 = nil
+mlf2_attractor.selectable_in_game      = false
+mlf2_attractor.allow_copy_paste        = false
+mlf2_attractor.hidden                  = true
+mlf2_attractor.hidden_in_factoriopedia = true
+mlf2_attractor.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable", "not-flammable"}
+
+local mlf2 = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-3"])
+mlf2.name                       = "massive-lightning-funnel-mk2"
+mlf2.icon                       = massive_lc.icon
+mlf2.icon_size                  = massive_lc.icon_size
+mlf2.icons                      = massive_lc.icons
+mlf2.minable                    = {mining_time = 0.5, result = "massive-lightning-funnel-mk2"}
+mlf2.max_health                 = massive_lc.max_health
+mlf2.collision_box              = massive_lc.collision_box
+mlf2.selection_box              = massive_lc.selection_box
+mlf2.crafting_categories        = {"lightning-funnel-charging"}
+mlf2.fixed_recipe               = "massive-lightning-funnel-mk2-gem"
+mlf2.crafting_speed             = 1
+mlf2.module_slots               = 4
+mlf2.allowed_effects            = {"speed", "consumption", "pollution", "quality"}  -- no productivity: no free gems
+mlf2.energy_source              = {type = "void"}
+mlf2.energy_usage               = "1kW"
+mlf2.fluid_boxes                = nil
+mlf2.fluid_boxes_off_when_no_fluid_recipe = nil
+mlf2.graphics_set               = {}      -- invisible; the attractor draws the funnel
+mlf2.circuit_connector          = nil
+mlf2.circuit_wire_max_distance  = 0
+mlf2.next_upgrade               = nil
+mlf2.fast_replaceable_group     = nil
+mlf2.factoriopedia_simulation   = nil
+mlf2.drawing_box_vertical_extension = massive_lc.drawing_box_vertical_extension
+data:extend({mlf2_attractor, mlf2})
+
 -- Armor Forging Station: assembling-machine-3 restricted to armor-forging category.
 -- Quality and productivity effects/modules are intentionally blocked.
 local forging_station = table.deepcopy(data.raw["assembling-machine"]["assembling-machine-3"])

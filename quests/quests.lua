@@ -56,7 +56,7 @@ script.on_load(function()
     script.on_nth_tick(59, make_always_handler())
 end)
 
--- MLC: drain every tick, rescan every 5s.
+-- MLC: drain every tick (MLCs are registered via the built events below).
 -- Nauvis emitter: charge every 60 ticks, attract biters every 300 ticks.
 -- NOTE: each interval has one combined handler — on_nth_tick(N, fn) replaces the
 -- previous registration for that N, so all callers for a given interval are merged here.
@@ -68,7 +68,6 @@ script.on_nth_tick(20, function()
     if castra then castra.on_tick_laser() end
 end)
 -- on_nth_tick(60) is owned by control.lua; nauvis charging is dispatched via M.on_tick_60().
-script.on_nth_tick(300, function() fulgora.on_tick_300() end)
 if castra then
     script.on_nth_tick(3600, function() castra.on_tick_3600() end)
 end
@@ -94,6 +93,8 @@ local BUILT_FILTER = {
     {filter = "name", name = "harvester"},
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
+    {filter = "name", name = "massive-lightning-collector"},
+    {filter = "name", name = "massive-lightning-funnel-mk2"},
 }
 if HAS_RABBASCA then
     table.insert(BUILT_FILTER, {filter = "name", name = "vault-entry-portal"})
@@ -103,6 +104,8 @@ local function on_entity_built(event)
     if     name == "harvester"             then gleba.register_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.register_emitter(event.entity, event.player_index)
     elseif name == "aquilo-elevator-shaft" then aquilo.register_elevator(event.entity); refresh()
+    elseif name == "massive-lightning-collector" then fulgora.register_mlc(event.entity)
+    elseif name == "massive-lightning-funnel-mk2" then fulgora.register_mlf2(event.entity)
     elseif name == "vault-entry-portal" and rabbasca then
         local player = event.player_index and game.players[event.player_index]
         if event.entity.surface.name ~= "rabbasca" then
