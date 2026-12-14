@@ -18,6 +18,7 @@ local function combat_roboport_eq(name, icon)
     sprite      = {filename = icon, width = 64, height = 64, scale = 1},  -- 2×2 cells × 32 px
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
+    inventory_size_bonus = 0,  -- required by this type; 0 = no bonus
   }
 end
 local combat_roboport            = combat_roboport_eq("personal-combat-roboport",            "__armor-adventure__/graphics/icons/pcr-defender.png")

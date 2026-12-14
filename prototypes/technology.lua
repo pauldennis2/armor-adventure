@@ -86,13 +86,26 @@ data:extend({
   {
     type = "technology",
     name = "personal-beacon",
-    hidden = true,
-    icon = "__base__/graphics/technology/personal-roboport-equipment.png",
+    icon = "__base__/graphics/technology/effect-transmission.png",
     icon_size = 256,
     prerequisites = {"forge-promethium-armor"},
+    -- 10k of every Space Age science pack.
     unit = {
-      count = 20,
-      ingredients = {{"electromagnetic-science-pack", 1}},
+      count = 10000,
+      ingredients = {
+        {"automation-science-pack",      1},
+        {"logistic-science-pack",        1},
+        {"chemical-science-pack",        1},
+        {"military-science-pack",        1},
+        {"production-science-pack",      1},
+        {"utility-science-pack",         1},
+        {"space-science-pack",           1},
+        {"metallurgic-science-pack",     1},
+        {"agricultural-science-pack",    1},
+        {"electromagnetic-science-pack", 1},
+        {"cryogenic-science-pack",       1},
+        {"promethium-science-pack",      1},
+      },
       time = 60,
     },
     effects = {
@@ -199,7 +212,7 @@ if mods["panglia_planet"] then
       prerequisites    = {"forge-promethium-armor"},
       research_trigger = {type = "mine-entity", entities = {"panglia-essence-node"}},
       effects = {
-        {type = "unlock-recipe", recipe = "panglia-seed-of-speedy-universe"},
+        {type = "unlock-recipe", recipe = "panglia-speed-microcosm"},
         {type = "unlock-recipe", recipe = "panglia-speed-incubation"},
       },
     },
@@ -601,6 +614,7 @@ if settings.startup["armor-adventure-exploration-mode"].value then
   if mods["castra-prime"]    then table.insert(to_cover, "castra-simulac-investigation") end
   if mods["castra-prime"]    then table.insert(to_cover, "operation-data-tap") end
   if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
+  if mods["tenebris-prime"]  then table.insert(to_cover, "shadow-gem") end
 
   local shadows = {}
   for _, tech_name in ipairs(to_cover) do
@@ -613,6 +627,7 @@ if settings.startup["armor-adventure-exploration-mode"].value then
         name                  = tech_name .. "-covered",
         icon                  = real.icon,
         icon_size             = real.icon_size,
+        icons                 = real.icons,
         localised_name        = {"", "???"},
         localised_description = {"", "Complete the prerequisites to reveal the details of this research."},
         prerequisites         = real.prerequisites,

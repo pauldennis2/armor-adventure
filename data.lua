@@ -3,6 +3,7 @@ require("prototypes.item")
 require("prototypes.equipment")
 require("prototypes.recipe")
 require("prototypes.fusion_roboport")  -- before technology: its tech must exist for exploration-mode covering
+require("prototypes.tenebris")         -- likewise (the shadow-gem trigger tech)
 require("prototypes.technology")
 require("prototypes.entity")
 require("prototypes.shortcuts")

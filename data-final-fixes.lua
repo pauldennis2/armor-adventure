@@ -76,11 +76,21 @@ end
 -- personal-beacon variants are non-minable and must not have next_upgrade (other mods, e.g. Bob's, set it on all beacons).
 -- They also never freeze: Space Age gives the vanilla beacon 400kW heating_energy, which the
 -- copies inherit, and a beacon riding along with the player can't be heated.
+-- The personal biobeacon takes its allowed effects (productivity, and quality when Tenebris's
+-- setting allows it) and module categories from Tenebris's biobeacon, after Tenebris and
+-- its compat code (e.g. alien modules) have finished with it.
+local biobeacon = data.raw["beacon"]["biobeacon"]
 for _, suffix in ipairs({"", "-uncommon", "-rare", "-epic", "-legendary"}) do
-  local pb = data.raw["beacon"]["personal-beacon" .. suffix]
-  if pb then
-    pb.next_upgrade   = nil
-    pb.heating_energy = "0W"
+  for _, kind in ipairs({"personal-beacon", "personal-biobeacon"}) do
+    local pb = data.raw["beacon"][kind .. suffix]
+    if pb then
+      pb.next_upgrade   = nil
+      pb.heating_energy = "0W"
+      if kind == "personal-biobeacon" and biobeacon then
+        pb.allowed_effects           = table.deepcopy(biobeacon.allowed_effects)
+        pb.allowed_module_categories = table.deepcopy(biobeacon.allowed_module_categories)
+      end
+    end
   end
 end
 
@@ -107,16 +117,16 @@ if pts_r then
 end
 
 -- Flag each planet as its native surface so surface_conditions can gate entity placement.
-local nauvis_planet = data.raw["planet"]["nauvis"]
-if nauvis_planet then
-  nauvis_planet.surface_properties = nauvis_planet.surface_properties or {}
-  nauvis_planet.surface_properties["nauvis-native"] = 1
-end
-
-local aquilo_planet = data.raw["planet"]["aquilo"]
-if aquilo_planet then
-  aquilo_planet.surface_properties = aquilo_planet.surface_properties or {}
-  aquilo_planet.surface_properties["aquilo-native"] = 1
+-- Factorissimo copies planets into "<planet>-factory-floor" in its data-updates, before
+-- this runs, so the floor gets the flag too: building inside a factory there still counts.
+for _, name in pairs({"nauvis", "aquilo", "fulgora", "gleba"}) do
+  for _, surface_name in pairs({name, name .. "-factory-floor"}) do
+    local planet = data.raw["planet"][surface_name]
+    if planet then
+      planet.surface_properties = planet.surface_properties or {}
+      planet.surface_properties[name .. "-native"] = 1
+    end
+  end
 end
 
 

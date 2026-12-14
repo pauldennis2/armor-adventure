@@ -389,7 +389,7 @@ if mods["Moshine"] then
     {
       type       = "item",
       name       = "vortex-data-card",
-      icon       = "__Moshine__/graphics/icons/data/datacell-solved-equation.png",
+      icon       = "__armor-adventure__/graphics/icons/vortex_data_card_sm.png",
       icon_size  = 64,
       subgroup   = "armor-adventure-materials",
       order      = "z[vortex-data-card]",
@@ -432,10 +432,11 @@ if mods["panglia_planet"] then
     },
     {
       type       = "item",
-      name       = "panglia-seed-of-speedy-universe",
-      icon       = "__base__/graphics/icons/rocket-fuel.png",
+      name       = "panglia-speed-microcosm",
+      icon       = "__armor-adventure__/graphics/icons/speed_microcosm_sm.png",
+      icon_size  = 64,
       subgroup   = "armor-adventure-materials",
-      order      = "z[panglia-seed-of-speedy-universe]",
+      order      = "z[panglia-speed-microcosm]",
       stack_size = 10,
     },
   })

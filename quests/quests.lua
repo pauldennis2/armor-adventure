@@ -10,6 +10,7 @@ local HAS_CASTRA   = script.active_mods["castra-prime"]    ~= nil
 local HAS_MOSHINE  = script.active_mods["Moshine"]         ~= nil
 local HAS_PANGLIA  = script.active_mods["panglia_planet"]  ~= nil
 local HAS_RABBASCA = script.active_mods["planet-rabbasca"] ~= nil and require("features").rabbasca
+local HAS_TENEBRIS = script.active_mods["tenebris-prime"]  ~= nil
 
 local aquilo   = require("quests.aquilo")
 local fulgora  = require("quests.fulgora")
@@ -20,6 +21,7 @@ local castra   = HAS_CASTRA   and require("quests.castra")   or nil
 local moshine  = HAS_MOSHINE  and require("quests.moshine")  or nil
 local panglia  = HAS_PANGLIA  and require("quests.panglia")  or nil
 local rabbasca = HAS_RABBASCA and require("quests.rabbasca") or nil
+local tenebris = HAS_TENEBRIS and require("quests.tenebris") or nil
 
 local M = {}
 
@@ -38,6 +40,7 @@ local function make_always_handler()
         gleba.on_tick_59()
         if castra  then castra.on_tick_59()  end
         if panglia then panglia.on_tick_59() end
+        if tenebris then tenebris.on_tick_59() end
     end
 end
 
@@ -168,6 +171,9 @@ end
 if HAS_RABBASCA then
     table.insert(MINED_FILTER, {filter = "name", name = "ancient-rabbits-foote"})
 end
+if HAS_TENEBRIS then
+    table.insert(MINED_FILTER, {filter = "name", name = "centipede-corpse"})
+end
 local function on_entity_mined(event)
     local name = event.entity.name
     if     name == "harvester"             then gleba.unregister_harvester(event.entity)
@@ -186,6 +192,8 @@ local function on_entity_mined(event)
             end
             player.print({"armor-adventure.simulac-tap-filled"})
         end
+    elseif name == "centipede-corpse" and tenebris then
+        tenebris.on_corpse_mined(event)
     elseif name == "ancient-rabbits-foote" then
         local player = event.player_index and game.players[event.player_index]
         if player then

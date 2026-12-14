@@ -142,8 +142,9 @@ data:extend({
     energy_required = 10,
     categories      = {"armor-forging"},
     ingredients = {
-      {type = "item", name = "beacon",      amount = 1},
-      {type = "item", name = "steel-plate", amount = 10},
+      {type = "item", name = "beacon",              amount = 2},
+      {type = "item", name = "speed-module-3",      amount = 10},
+      {type = "item", name = "efficiency-module-3", amount = 10},
     },
     results = {{type = "item", name = "personal-beacon-equipment", amount = 1}},
   },
@@ -295,7 +296,7 @@ if mods["panglia_planet"] then
   data:extend({
     {
       type               = "recipe",
-      name               = "panglia-seed-of-speedy-universe",
+      name               = "panglia-speed-microcosm",
       categories         = {"crafting-with-fluid"},
       enabled            = false,
       energy_required    = 60,
@@ -307,7 +308,7 @@ if mods["panglia_planet"] then
         {type = "fluid", name = "panglia_branbalite_slurry", amount = 100},
       },
       results = {
-        {type = "item", name = "panglia-seed-of-speedy-universe", amount = 1},
+        {type = "item", name = "panglia-speed-microcosm", amount = 1},
       },
     },
     {
@@ -319,7 +320,7 @@ if mods["panglia_planet"] then
       allow_productivity = false,
       auto_recycle       = false,
       ingredients = {
-        {type = "item", name = "panglia-seed-of-speedy-universe", amount = 1},
+        {type = "item", name = "panglia-speed-microcosm", amount = 1},
       },
       results = {
         {type = "item", name = "panglia-refined-speed", amount_min = 7, amount_max = 10},
@@ -691,7 +692,7 @@ do
     "thermodynamic-regulator", "aquilo-elevator-shaft", "aquilo-elevator-dig",
     "personal-tesla-turret", "unstable-magnetized-data-core",
     "deosil-motion-data", "widdershins-motion-data", "vortex-data-card",
-    "personal-time-stopper", "panglia-seed-of-speedy-universe", "panglia-speed-incubation",
+    "personal-time-stopper", "panglia-speed-microcosm", "panglia-speed-incubation",
     "personal-combat-roboport", "personal-combat-roboport-distractor",
     "personal-combat-roboport-destroyer", "simulac-data-tap",
     "personal-warp-pylon-equipment", "personal-warp-pylon-quality-upgrade",

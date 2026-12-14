@@ -54,9 +54,14 @@ local PERSONAL_BEACON_TIERS = {
   {suffix = "-epic",      effectivity = 2.25},
   {suffix = "-legendary", effectivity = 2.5},
 }
+-- The personal biobeacon (Tenebris Prime) is the same hidden beacon; data-final-fixes gives
+-- it the effects and module categories of Tenebris's biobeacon.
+local PERSONAL_BEACON_KINDS = {"personal-beacon"}
+if mods["tenebris-prime"] then table.insert(PERSONAL_BEACON_KINDS, "personal-biobeacon") end
+for _, kind in ipairs(PERSONAL_BEACON_KINDS) do
 for _, tier in ipairs(PERSONAL_BEACON_TIERS) do
   local pb = table.deepcopy(data.raw["beacon"]["beacon"])
-  pb.name                          = "personal-beacon" .. tier.suffix
+  pb.name                          = kind .. tier.suffix
   pb.next_upgrade                  = nil
   pb.distribution_effectivity      = tier.effectivity
   pb.minable                       = nil
@@ -71,6 +76,7 @@ for _, tier in ipairs(PERSONAL_BEACON_TIERS) do
   pb.graphics_set                  = {module_icons_suppressed = false}
   pb.radius_visualisation_picture  = nil
   data:extend({pb})
+end
 end
 
 -- Harvester: assembling-machine deepcopy restricted to the "harvesting" crafting category.
@@ -484,8 +490,7 @@ if mods["castra-prime"] then
   data:extend({{
     type          = "simple-entity",
     name          = "simulac-core-remains",
-    icon          = "__base__/graphics/icons/uranium-235.png",
-    icon_size     = 64,
+    icons         = {{icon = "__base__/graphics/icons/tank.png", icon_size = 64, tint = gold}},
     flags         = {"placeable-neutral", "not-blueprintable", "not-deconstructable"},
     render_layer  = "object",
     destructible  = false,
@@ -494,10 +499,11 @@ if mods["castra-prime"] then
       results     = {},
     },
     picture = {
-      filename = "__base__/graphics/icons/uranium-235.png",
+      filename = "__base__/graphics/icons/tank.png",
       width    = 64,
       height   = 64,
       scale    = 3,
+      tint     = gold,  -- matches the commander
     },
     collision_box = {{-0.9, -0.9}, {0.9, 0.9}},
     selection_box = {{-1.2, -1.2}, {1.2, 1.2}},
@@ -790,12 +796,19 @@ data:extend({{
   },
 }})
 
--- nauvis-native / aquilo-native surface properties: set to 1 on their respective planets
+-- <planet>-native surface properties: set to 1 on their respective planets
 -- (in data-final-fixes.lua). Used by surface_conditions to restrict entity placement.
+-- Factory floors copy their planet's properties, so these work inside factories too.
 data:extend({
-  {type = "surface-property", name = "nauvis-native", default_value = 0},
-  {type = "surface-property", name = "aquilo-native", default_value = 0},
+  {type = "surface-property", name = "nauvis-native",  default_value = 0},
+  {type = "surface-property", name = "aquilo-native",  default_value = 0},
+  {type = "surface-property", name = "fulgora-native", default_value = 0},
+  {type = "surface-property", name = "gleba-native",   default_value = 0},
 })
+data.raw["assembling-machine"]["harvester"].surface_conditions =
+  {{property = "gleba-native", min = 1}}
+data.raw["lightning-attractor"]["massive-lightning-collector"].surface_conditions =
+  {{property = "fulgora-native", min = 1}}
 
 -- Pheromone Emitter: placeable device that attracts and spawns biters via script.
 -- A simple-entity-with-owner wearing the vanilla beacon's art, so its tooltip has none of

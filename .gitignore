@@ -1,2 +1,4 @@
 .claude/
 dist/
+# Local-only while the mod isn't public: dev save migrations, never shipped (build.sh zips HEAD).
+migrations/

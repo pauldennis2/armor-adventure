@@ -58,6 +58,7 @@ if EXPLORATION_MODE then
   if HAS_CASTRA      then COVERED_TECHS["castra-simulac-investigation-covered"]    = "castra-simulac-investigation" end
   if script.active_mods["skewer_planet_vesta"] then COVERED_TECHS["personal-fusion-roboport-covered"] = "personal-fusion-roboport" end
   if HAS_CASTRA      then COVERED_TECHS["operation-data-tap-covered"]             = "operation-data-tap" end
+  if script.active_mods["tenebris-prime"] then COVERED_TECHS["shadow-gem-covered"] = "shadow-gem" end
 end
 
 local function reveal_all_exploration_techs(force)
@@ -269,8 +270,17 @@ end)
 
 -- Unique equipment enforcement --
 
-local PERSONAL_BEACON_EQUIP  = "personal-beacon-equipment"
-local PERSONAL_BEACON_ENTITY = "personal-beacon"
+local PERSONAL_BEACON_EQUIP    = "personal-beacon-equipment"
+local PERSONAL_BIOBEACON_EQUIP = "personal-biobeacon-equipment"  -- Tenebris Prime only
+local PERSONAL_BEACON_ENTITY   = "personal-beacon"
+local SHADOW_GOGGLES_EQUIP     = "shadow-goggles-equipment"      -- Tenebris Prime only
+
+-- Personal beacon kinds: equipment name -> hidden beacon entity name (normal quality;
+-- other qualities add a suffix, see BEACON_QUALITY_SUFFIX).
+local PERSONAL_BEACON_KINDS = {
+  [PERSONAL_BEACON_EQUIP]    = PERSONAL_BEACON_ENTITY,
+  [PERSONAL_BIOBEACON_EQUIP] = "personal-biobeacon",
+}
 
 -- Maps equipment name to a uniqueness group. Only one item per group may be equipped.
 local UNIQUE_EQUIPMENT = {
@@ -279,6 +289,10 @@ local UNIQUE_EQUIPMENT = {
   ["personal-combat-roboport-distractor"] = "combat-roboport",
   ["personal-combat-roboport-destroyer"]  = "combat-roboport",
   [PERSONAL_BEACON_EQUIP]                 = PERSONAL_BEACON_EQUIP,
+  [PERSONAL_BIOBEACON_EQUIP]              = PERSONAL_BEACON_EQUIP,
+  [SHADOW_GOGGLES_EQUIP]                  = "vision",
+  ["night-vision-equipment"]              = "vision",
+  ["night-vision-equipment-disabled"]     = "vision",  -- another mod's toggled-off night vision
   ["pocket-dimension-generator"]          = "pocket-dimension-generator",
   ["personal-tesla-turret"]               = "personal-tesla-turret",
   ["personal-time-stopper"]               = "personal-time-stopper",
@@ -289,6 +303,16 @@ local UNIQUE_EQUIPMENT = {
 }
 if HAS_RABBASCA then
   UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
+end
+
+-- Equipment that is only in a uniqueness group (to keep it out alongside ours), not ours:
+-- the equipment quality gate doesn't apply to it.
+local QUALITY_GATE_EXEMPT = {
+  ["night-vision-equipment"]          = true,
+  ["night-vision-equipment-disabled"] = true,
+}
+local function quality_gated(eq_name)
+  return UNIQUE_EQUIPMENT[eq_name] ~= nil and not QUALITY_GATE_EXEMPT[eq_name]
 end
 
 enforce_quality_gates_all_players = function()
@@ -303,7 +327,7 @@ enforce_quality_gates_all_players = function()
     if not grid then goto continue end
     local to_remove = {}
     for _, eq in pairs(grid.equipment) do
-      if UNIQUE_EQUIPMENT[eq.name] and eq.quality.level > armor_level then
+      if quality_gated(eq.name) and eq.quality.level > armor_level then
         to_remove[#to_remove + 1] = {name = eq.name, quality = eq.quality.name, eq = eq}
       end
     end
@@ -321,7 +345,8 @@ end
 local UNIQUE_GROUP_LABEL = {
   ["regenerative-plating"]        = {"item-name.regenerative-plating"},
   ["combat-roboport"]             = {"armor-adventure.group-combat-roboport"},
-  [PERSONAL_BEACON_EQUIP]         = {"item-name." .. PERSONAL_BEACON_EQUIP},
+  [PERSONAL_BEACON_EQUIP]         = {"armor-adventure.group-personal-beacon"},
+  ["vision"]                      = {"armor-adventure.group-vision"},
   ["pocket-dimension-generator"]  = {"item-name.pocket-dimension-generator"},
   ["personal-tesla-turret"]       = {"item-name.personal-tesla-turret"},
   ["personal-time-stopper"]       = {"item-name.personal-time-stopper"},
@@ -475,7 +500,7 @@ script.on_event(defines.events.on_equipment_inserted, function(event)
   end
 
   -- Quality gate: custom equipment quality cannot exceed armor quality
-  if QUALITY_GATE_ENABLED and UNIQUE_EQUIPMENT[eq_name] then
+  if QUALITY_GATE_ENABLED and quality_gated(eq_name) then
     local player = find_player_for_grid(grid)
     if player and player.character then
       local armor_inv = player.character.get_inventory(defines.inventory.character_armor)
@@ -491,9 +516,9 @@ script.on_event(defines.events.on_equipment_inserted, function(event)
   end
 
   -- Spawn personal beacon when its equipment is inserted
-  if eq_name == PERSONAL_BEACON_EQUIP then
+  if PERSONAL_BEACON_KINDS[eq_name] then
     local player = find_player_for_grid(grid)
-    if player then create_personal_beacon(player) end
+    if player then sync_personal_beacon(player) end
   end
 
   -- Spawn personal warp pylon when its equipment is inserted
@@ -518,7 +543,7 @@ end)
 script.on_event(defines.events.on_equipment_removed, function(event)
   local eq = event.equipment
   local name = type(eq) == "string" and eq or eq.name
-  if name == PERSONAL_BEACON_EQUIP then
+  if PERSONAL_BEACON_KINDS[name] then
     local player = find_player_for_grid(event.grid)
     if player then sync_personal_beacon(player) end
   end
@@ -831,36 +856,30 @@ end)
 
 -- Personal Beacon --
 
-local BEACON_ENTITY_BY_QUALITY = {
-  normal    = "personal-beacon",
-  uncommon  = "personal-beacon-uncommon",
-  rare      = "personal-beacon-rare",
-  epic      = "personal-beacon-epic",
-  legendary = "personal-beacon-legendary",
+local BEACON_QUALITY_SUFFIX = {
+  normal    = "",
+  uncommon  = "-uncommon",
+  rare      = "-rare",
+  epic      = "-epic",
+  legendary = "-legendary",
 }
 
-local function get_beacon_equip_quality(player)
+-- The personal beacon equipment (either kind) in the worn armor, or nil.
+local function find_personal_beacon_equip(player)
   local armor_inv = player.get_inventory(defines.inventory.character_armor)
-  if not armor_inv then return "normal" end
-  local armor = armor_inv[1]
-  if not (armor and armor.valid_for_read and armor.grid) then return "normal" end
-  for _, eq in ipairs(armor.grid.equipment) do
-    if eq.name == PERSONAL_BEACON_EQUIP then return eq.quality.name end
+  local armor = armor_inv and armor_inv[1]
+  if not (armor and armor.valid_for_read and armor.grid) then return nil end
+  for _, eq in pairs(armor.grid.equipment) do
+    if PERSONAL_BEACON_KINDS[eq.name] then return eq end
   end
-  return "normal"
+  return nil
 end
 
-local function has_personal_beacon_equip(player)
-  local armor_inv = player.get_inventory(defines.inventory.character_armor)
-  if not armor_inv then return false end
-  local armor = armor_inv[1]
-  if not armor or not armor.valid_for_read then return false end
-  local grid = armor.grid
-  if not grid then return false end
-  for _, eq in pairs(grid.equipment) do
-    if eq.name == PERSONAL_BEACON_EQUIP then return true end
-  end
-  return false
+-- Name of the hidden beacon entity the worn equipment calls for, or nil if none is worn.
+local function expected_beacon_entity(player)
+  local eq = find_personal_beacon_equip(player)
+  if not eq then return nil end
+  return PERSONAL_BEACON_KINDS[eq.name] .. (BEACON_QUALITY_SUFFIX[eq.quality.name] or "")
 end
 
 destroy_personal_beacon = function(player)
@@ -880,8 +899,8 @@ destroy_personal_beacon = function(player)
 end
 
 create_personal_beacon = function(player)
-  local quality     = get_beacon_equip_quality(player)
-  local entity_name = BEACON_ENTITY_BY_QUALITY[quality] or PERSONAL_BEACON_ENTITY
+  local entity_name = expected_beacon_entity(player)
+  if not entity_name then return end
   local pos         = player.physical_position
   local beacon = player.physical_surface.create_entity({
     name     = entity_name,
@@ -918,11 +937,12 @@ end
 
 sync_personal_beacon = function(player)
   if not player or not player.valid then return end
-  local has_eq     = player.character and has_personal_beacon_equip(player)
+  local expected   = player.character and expected_beacon_entity(player)
+  local has_eq     = expected ~= nil
   local beacon     = storage.personal_beacons[player.index]
   local has_beacon = beacon and beacon.valid
   if has_eq and has_beacon then
-    local expected = BEACON_ENTITY_BY_QUALITY[get_beacon_equip_quality(player)] or PERSONAL_BEACON_ENTITY
+    -- Another kind or quality than the one standing: rebuild (modules go to the player).
     if beacon.name ~= expected then
       destroy_personal_beacon(player)
       create_personal_beacon(player)
@@ -1719,7 +1739,7 @@ end)
 -- Right-clicking the personal beacon in the armor grid opens the floating beacon's GUI.
 script.on_event("armor-adventure-open-personal-beacon", function(event)
   local sp = event.selected_prototype
-  if not (sp and sp.base_type == "equipment" and sp.name == PERSONAL_BEACON_EQUIP) then return end
+  if not (sp and sp.base_type == "equipment" and PERSONAL_BEACON_KINDS[sp.name]) then return end
   local player = game.get_player(event.player_index)
   local beacon = storage.personal_beacons[player.index]
   if player and beacon and beacon.valid then
