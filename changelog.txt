@@ -1,4 +1,44 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 2026-12-14
+  Major Features:
+    - The Personal Beacon is now researchable: a new technology after forging the Promethium
+      Armor, costing 10,000 of every Space Age science pack including promethium. Its recipe is
+      now 2 beacons, 10 speed module 3 and 10 efficiency module 3. Insert modules by
+      right-clicking it in the armor grid.
+    - With Tenebris Prime installed: Shadow Goggles and the Personal Biobeacon. After the
+      Personal Beacon, research the Shadow Goggles; wear them on Tenebris and search the remains
+      of centipedes to find shadow gems. The gems lead to the Personal Biobeacon, a personal
+      beacon that takes the same modules as Tenebris's biobeacon, productivity included. The
+      goggles can't be worn together with night vision, and only one personal beacon of either
+      kind may be equipped at a time.
+  Features:
+    - Regenerative Plating has its own research after forging the armor (10,000 each of nine
+      science packs, including promethium). Its recipe is now 2 energy shield Mk2, 1 Ablative
+      Chitocarbon Shell and 50 bioflux.
+    - New "Armor Adventure" tips and tricks category: an overview, getting started, exploration
+      mode, and packing the forge and components into an armor. With exploration mode off, it
+      also has walkthroughs of the Gleba and Moshine quests.
+  Changes:
+    - Every Armor Adventure research now needs promethium science, except the research paid in
+      Moshine data cells.
+    - The Massive Lightning Funnel can only be built on Fulgora, and the Harvester only on Gleba.
+    - Personal Fusion Roboport: it has no charging ports (fusion robots never need charging) and
+      no construction area of its own; its robots work within the area of your other personal
+      roboports. The robots now only appear while there is construction work in range, and are
+      taken away once it is done. Outside your inventory they fade away within 30 seconds (was a
+      minute).
+    - The hidden beacon that follows you can no longer be clicked in the world, and no longer
+      shows module icons.
+    - The Seed of a Speedy Universe is renamed Speed Microcosm. Ones already in a save are lost.
+  Graphics:
+    - New icons for the Speed Microcosm and the Vortex Data Card.
+    - SIMULAC Core Remains use a gold tank icon instead of uranium.
+    - New technology icons for Castra SIMULAC Investigation, Operation Data Tap and Time Fracking.
+  Bugfixes:
+    - Fixed 0.3.1 failing to load with a missing "inventory_size_bonus" error on the personal
+      combat roboport.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.1
 Date: 2026-12-14
   Major Features:

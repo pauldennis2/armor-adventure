@@ -100,6 +100,7 @@ local tech = {
       {"utility-science-pack",          1},
       {"space-science-pack",            1},
       {"gas-manipulation-science-pack", 1},
+      {"promethium-science-pack",       1},
     },
     time = 60,
   },

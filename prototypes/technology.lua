@@ -36,7 +36,7 @@ data:extend({
     prerequisites = {"forge-promethium-armor"},
     unit = {
       count = 10,
-      ingredients = {{"electromagnetic-science-pack", 1}},
+      ingredients = {{"electromagnetic-science-pack", 1}, {"promethium-science-pack", 1}},
       time = 60,
     },
     effects = {
@@ -73,7 +73,7 @@ data:extend({
     prerequisites = {"forge-promethium-armor"},
     unit = {
       count = 10,
-      ingredients = {{"automation-science-pack", 1}},
+      ingredients = {{"automation-science-pack", 1}, {"promethium-science-pack", 1}},
       time = 60,
     },
     effects = {
@@ -133,6 +133,7 @@ data:extend({
         {"space-science-pack",        1},
         {"agricultural-science-pack", 1},
         {"metallurgic-science-pack",  1},
+        {"promethium-science-pack",   1},
       },
       time = 60,
     },
@@ -151,7 +152,7 @@ data:extend({
     prerequisites = {"forge-promethium-armor"},
     unit = {
       count = 10,
-      ingredients = {{"automation-science-pack", 1}},
+      ingredients = {{"automation-science-pack", 1}, {"promethium-science-pack", 1}},
       time = 60,
     },
     effects = {
@@ -166,7 +167,7 @@ data:extend({
     prerequisites = {"pocket-dimension"},
     unit = {
       count = 10,
-      ingredients = {{"logistic-science-pack", 1}},
+      ingredients = {{"logistic-science-pack", 1}, {"promethium-science-pack", 1}},
       time = 60,
     },
   },
@@ -256,7 +257,7 @@ data:extend({
     prerequisites = {"forge-promethium-armor"},
     unit = {
       count = 10,
-      ingredients = {{"agricultural-science-pack", 1}},
+      ingredients = {{"agricultural-science-pack", 1}, {"promethium-science-pack", 1}},
       time = 60,
     },
   },

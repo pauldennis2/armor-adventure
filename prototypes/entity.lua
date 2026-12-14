@@ -73,8 +73,10 @@ for _, tier in ipairs(PERSONAL_BEACON_TIERS) do
   pb.is_military_target            = false
   -- Not selectable and no module icons: in the world it is invisible. Modules go in by
   -- right-clicking the equipment in the armor grid (equipment/personal_beacon.lua opens it).
+  -- (selectable_in_game, not the 1.x "not-selectable-in-game" flag, which 2.x ignores.)
   pb.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable",
-              "not-selectable-in-game"}
+              "hide-alt-info"}
+  pb.selectable_in_game            = false
   pb.energy_source                 = {type = "void"}
   pb.graphics_set                  = {module_icons_suppressed = true}
   pb.radius_visualisation_picture  = nil
