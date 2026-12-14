@@ -207,8 +207,8 @@ if mods["panglia_planet"] then
     {
       type             = "technology",
       name             = "time-fracking",
-      icon             = "__base__/graphics/technology/battery-mk2-equipment.png",
-      icon_size        = 256,
+      icon             = "__armor-adventure__/graphics/icons/essence_of_speed_sm.png",
+      icon_size        = 64,
       prerequisites    = {"forge-promethium-armor"},
       research_trigger = {type = "mine-entity", entities = {"panglia-essence-node"}},
       effects = {
@@ -545,7 +545,7 @@ if mods["castra-prime"] then
     {
       type = "technology",
       name = "castra-simulac-investigation",
-      icon = "__armor-adventure__/graphics/icons/pcr-destroyer.png",
+      icon = "__armor-adventure__/graphics/icons/simulac-data-tap.png",
       icon_size = 64,
       prerequisites = {"forge-promethium-armor"},
       unit = {
@@ -570,8 +570,8 @@ if mods["castra-prime"] then
     {
       type             = "technology",
       name             = "operation-data-tap",
-      icon             = "__base__/graphics/technology/uranium-ammo.png",
-      icon_size        = 256,
+      icon             = "__armor-adventure__/graphics/icons/pcr-destroyer.png",
+      icon_size        = 64,
       prerequisites    = {"castra-simulac-investigation"},
       research_trigger = {type = "mine-entity", entities = {"simulac-core-remains"}},
       effects = {

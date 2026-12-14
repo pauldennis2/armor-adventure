@@ -39,7 +39,7 @@ function tenebris.on_corpse_mined(event)
 
     local tech = player.force.technologies[GEM_TECH]
     if tech and not tech.researched then
-        tech.researched = true
+        player.force.script_trigger_research(GEM_TECH)
         player.print({"armor-adventure.shadow-gem-found"})
     end
 end

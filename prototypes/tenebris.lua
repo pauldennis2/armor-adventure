@@ -1,8 +1,8 @@
 -- Tenebris Prime content (runtime: quests/tenebris.lua; personal beacon code in control.lua).
 --
---   Shadow Goggles (tech, after the personal beacon): "anti night vision". A night-vision
---   equipment whose colour lookup crushes darks and mid-tones but keeps bright cyan/green,
---   so Tenebris's bioluminescence stands out. Can't be worn with night vision (control.lua).
+--   Shadow Goggles (tech, after the personal beacon): "anti night vision". Inert equipment
+--   that can't be worn with night vision (control.lua), so the wearer stays in the real dark;
+--   centipedes and their remains get wearer-only lights (quests/tenebris.lua).
 --   Shadow Gem: mining centipede remains while wearing the goggles yields one. The first
 --   one completes the scripted "shadow-gem" trigger tech.
 --   Personal Biobeacon (tech, after the gem): the personal beacon, but with the effects of
@@ -40,13 +40,21 @@ local shadow_gem = {
 
 -- Shadow Goggles ------------------------------------------------------------------------
 
-local goggles_eq = table.deepcopy(data.raw["night-vision-equipment"]["night-vision-equipment"])
-goggles_eq.name                = "shadow-goggles-equipment"
-goggles_eq.take_result         = "shadow-goggles"
-goggles_eq.categories          = MK2_CATEGORY
-goggles_eq.sprite.tint         = SHADOW_TINT
-goggles_eq.darkness_to_turn_on = 0  -- always on while worn (and powered)
-goggles_eq.color_lookup        = {{0, "__armor-adventure__/graphics/color_luts/shadow-goggles.png"}}
+-- Inert on purpose. Any night-vision-equipment makes the engine drop darkness and lighting
+-- altogether (then apply its colour lookup), so goggles of that type can only make Tenebris
+-- brighter. The point is the opposite: keep night vision out (uniqueness group in
+-- control.lua) so the player is in the real dark, where the shadow gems show.
+local night_vision = data.raw["night-vision-equipment"]["night-vision-equipment"]
+local goggles_eq = {
+  type                 = "inventory-bonus-equipment",
+  name                 = "shadow-goggles-equipment",
+  take_result          = "shadow-goggles",
+  sprite               = table.deepcopy(night_vision.sprite),
+  shape                = table.deepcopy(night_vision.shape),
+  categories           = MK2_CATEGORY,
+  inventory_size_bonus = 0,  -- required by this type; 0 = no bonus
+}
+goggles_eq.sprite.tint = SHADOW_TINT
 
 local goggles_item = {
   type                      = "item",
@@ -124,7 +132,11 @@ local gem_tech = {
   name             = "shadow-gem",
   icons            = shadow_gem.icons,
   prerequisites    = {"shadow-goggles"},
-  research_trigger = {type = "scripted", trigger_description = {"armor-adventure.shadow-gem-trigger"}},
+  research_trigger = {
+    type                = "scripted",
+    icons               = shadow_gem.icons,  -- shown with the description under "Researched by"
+    trigger_description = {"armor-adventure.shadow-gem-trigger"},
+  },
   effects          = {},
 }
 
