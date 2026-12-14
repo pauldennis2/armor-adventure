@@ -3,6 +3,8 @@
 -- Warnings fire at LOW_WARN_THRESHOLD and WARN_THRESHOLD; commander spawns at KILL_THRESHOLD.
 -- Meter drains DRAIN_PER_MIN points per minute while no commander is active.
 
+local common = require("quests.common")
+
 local castra = {}
 
 local KILL_THRESHOLD      = 30
@@ -16,6 +18,10 @@ local SMF_NAME        = "simulac-mobile-fortress"
 local SMF_MIN_RANGE   = 20   -- tiles; SMF stops closing when this close to the player
 local SMF_SPEED       = 0.104 -- tiles per tick (~tank speed with rocket fuel, +30%)
 local SPAWN_DIST      = 90  -- tiles; off-screen at normal zoom
+-- Commander's laser: it can't be dodged, so it's kept short-range and moderate. Staying
+-- outside LASER_RANGE avoids it entirely; the cannon (prototypes/entity.lua) covers range.
+local LASER_RANGE     = 15  -- tiles (was 22)
+local LASER_DAMAGE    = 50  -- per hit, 3 hits/s = 150 dps (was 200 per hit, 600 dps)
 
 local function best_tap_quality(player)
     local inv = player.get_main_inventory()
@@ -115,11 +121,11 @@ function castra.on_tick_laser()
         local nearby = cmd.surface.find_entities_filtered({
             type     = "character",
             position = cmd.position,
-            radius   = 22,
+            radius   = LASER_RANGE,
         })
         for _, char in ipairs(nearby) do
             if char.valid and char.force.name ~= "enemy" then
-                char.damage(200, "enemy", "laser", cmd)
+                char.damage(LASER_DAMAGE, "enemy", "laser", cmd)
                 cmd.surface.create_entity({
                     name     = "laser-beam",
                     position = cmd.position,
@@ -222,10 +228,7 @@ end
 function castra.on_tick_3600()
     local meter = storage.simulac_awaken_meter or 0
     if meter <= 0 then return end
-    local drained = math.min(meter, DRAIN_PER_MIN)
-    storage.simulac_awaken_meter = meter - drained
-    game.forces["player"].print(
-        "Castra meter drain: -" .. drained .. " points, now at " .. storage.simulac_awaken_meter)
+    storage.simulac_awaken_meter = meter - math.min(meter, DRAIN_PER_MIN)
 end
 
 function castra.on_entity_died(event)
@@ -256,8 +259,6 @@ function castra.on_entity_died(event)
         local old_meter = storage.simulac_awaken_meter or 0
         local new_meter = old_meter + pts
         storage.simulac_awaken_meter = new_meter
-        game.forces["player"].print(
-            "Killed a " .. quality .. " base, +" .. pts .. " castra points, you now have " .. new_meter)
 
         if old_meter < LOW_WARN_THRESHOLD and new_meter >= LOW_WARN_THRESHOLD then
             game.forces["player"].print({"armor-adventure.simulac-warning-low"})
@@ -268,7 +269,6 @@ function castra.on_entity_died(event)
 
         if new_meter >= KILL_THRESHOLD then
             storage.simulac_awaken_meter = 0
-            game.forces["player"].print("Castra meter reset to 0 (commander + SMF spawned).")
             local trigger_player = (cause.valid and cause.type == "character") and cause.player
                                 or find_player_on_castra(ent.position)
             if trigger_player then
@@ -290,21 +290,13 @@ function castra.on_entity_died(event)
         if tap_quality then
             storage.simulac_pending_core_quality = tap_quality
         end
-        local place_pos = surf.find_non_colliding_position("simulac-core-remains", pos, 10, 0.5) or pos
-        surf.create_entity({
-            name    = "simulac-core-remains",
-            position = place_pos,
-            force   = "neutral",
-            quality = tap_quality or "normal",
-        })
-        rendering.draw_text{
-            text          = "★ Mine the SIMULAC Remains",
+        common.spawn_quest_remains{
             surface       = surf,
-            target        = place_pos,
-            target_offset = {0, -2.5},
-            color         = {r = 1, g = 0.8, b = 0, a = 1},
-            scale         = 1.5,
-            alignment     = "center",
+            name          = "simulac-core-remains",
+            position      = pos,
+            quality       = tap_quality or "normal",
+            search_radius = 10,
+            label         = "Mine the SIMULAC Remains",
             time_to_live  = 600,
         }
     end

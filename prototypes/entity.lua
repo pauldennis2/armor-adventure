@@ -81,8 +81,11 @@ harvester.minable                   = {mining_time = 0.5, result = "harvester"}
 harvester.crafting_categories       = {"harvesting"}
 harvester.crafting_speed            = 1.0
 harvester.module_slots              = 4
+-- Not picky: every effect, every module category (nil = all, so Bob's "god" modules and
+-- other mods' categories fit), and effects from beacons as well as its own slots.
 harvester.allowed_effects           = {"speed", "consumption", "pollution", "quality", "productivity"}
-harvester.allowed_module_categories = {"speed", "efficiency", "quality", "productivity"}
+harvester.allowed_module_categories = nil
+harvester.effect_receiver           = {uses_module_effects = true, uses_beacon_effects = true, uses_surface_effects = true}
 harvester.fluid_boxes               = nil
 harvester.fluid_boxes_off_when_no_fluid_recipe = nil
 harvester.factoriopedia_simulation = nil
@@ -152,6 +155,16 @@ mc_proj.action = {
     }
 }
 data:extend({mc_proj})
+
+-- Invisible haste applied to a mind-controlled unit so it keeps up with the player.
+-- Lasts an hour; mind-controlled units are normally harvested long before that.
+data:extend({{
+  type                     = "sticker",
+  name                     = "mind-control-haste-sticker",
+  flags                    = {"not-on-map"},
+  duration_in_ticks        = 60 * 60 * 60,
+  target_movement_modifier = 1.5,
+}})
 
 -- Massive Lightning Funnel: a composite of two entities on the same tiles.
 --   * massive-lightning-collector (lightning-attractor): the real, visible entity the
@@ -248,8 +261,8 @@ forging_station.fluid_boxes = {
   },
 }
 forging_station.fluid_boxes_off_when_no_fluid_recipe = true
-forging_station.icon                      = "__armor-adventure__/graphics/entity/armor-crafting-station/base/armor-crafting-station-icon.png"
-forging_station.icon_size                 = 640
+forging_station.icon                      = "__armor-adventure__/graphics/icons/armor-forging-station.png"
+forging_station.icon_size                 = 64
 -- frame_count=64 estimated from the 4000×3840 sheet (8 cols × 500px, 8 rows × 480px).
 -- color1 tint mask and frozen sprites exist but are not yet wired.
 -- scale=0.33 matches the 4×4 collision box (was 0.5 for the original 6×6 footprint).
@@ -386,30 +399,32 @@ end
 if mods["castra-prime"] then
   local SIMULAC_SCALE = 3.0
 
-  -- Ballistic cannon shell (direction_only = true, no homing).
-  -- Deepcopy of vanilla cannon-projectile which is already non-tracking.
+  -- Big, slow cannon shell. direction_only disables homing on the projectile itself; the
+  -- ammo's target_type = "position" alone still left it chasing the player when a unit fired it.
   local simulac_shell = table.deepcopy(data.raw["projectile"]["cannon-projectile"])
-  simulac_shell.name           = "simulac-commander-shell"
-  simulac_shell.starting_speed = 0.35
-  simulac_shell.animation.scale = 4.0   -- visually larger shell
+  simulac_shell.name            = "simulac-commander-shell"
+  simulac_shell.direction_only  = true
+  simulac_shell.animation.scale = 4.0   -- visually larger shell, easy to see coming
   simulac_shell.action = {
     type = "direct",
     action_delivery = {
       type = "instant",
       target_effects = {
         {type = "create-entity", entity_name = "big-explosion"},
-        {type = "damage", damage = {amount = 2000, type = "explosion"}},
+        {type = "damage", damage = {amount = 1000, type = "explosion"}},
       },
     },
   }
   data:extend({simulac_shell})
 
+  -- Encounter tuning (2026-12-13, first pass): kite at range and sidestep shells; get
+  -- within LASER range (quests/castra.lua) and the scripted laser punishes you.
   local commander = table.deepcopy(data.raw["unit"]["castra-enemy-tank"])
   commander.name            = "simulac-commander"
-  commander.max_health      = 200000
+  commander.max_health      = 120000
   -- ~25 km/h; character run speed is 0.15, so this is slightly below sprint pace for a huge tank
   commander.movement_speed  = 0.12
-  commander.healing_per_tick = 400 / 60
+  commander.healing_per_tick = 150 / 60
 
   commander.resistances = {
     {type = "electric",  decrease = 20,  percent = 75},
@@ -431,16 +446,18 @@ if mods["castra-prime"] then
     scale_graphics(commander.run_animation, SIMULAC_SCALE)
   end
 
-  -- Main cannon: traveling projectile (dodgeable), range 52, 2 rounds/s.
-  -- The shell physically flies through the air; a moving player can outrun it.
+  -- Main cannon: range 52, 1 round/s. target_type "position" (as on vanilla cannon shells)
+  -- fires at where the player stood when it shot; "entity" made the shell chase the player.
+  -- So moving sideways dodges it.
   commander.attack_parameters = {
     type               = "projectile",
     range              = 52,
-    cooldown           = 30,
+    cooldown           = 60,
     cooldown_deviation = 0.0,
     ammo_category      = "cannon-shell",
     ammo_type = {
-      target_type = "entity",
+      target_type    = "position",
+      clamp_position = true,
       action = {
         type = "direct",
         action_delivery = {
@@ -610,10 +627,10 @@ data:extend({{
     results     = {{type = "item", name = "demolisher-heart", amount = 1}},
   },
   picture = {
-    filename = "__base__/graphics/icons/heavy-armor.png",
-    width    = 64,
-    height   = 64,
-    scale    = 4,
+    filename = "__armor-adventure__/graphics/icons/big-demolisher-remains.png",
+    width    = 256,
+    height   = 256,
+    scale    = 1,  -- same 8-tile footprint as the old 64 px × 4 placeholder
   },
   collision_box = {{-0.9, -0.9}, {0.9, 0.9}},
   selection_box = {{-1.2, -1.2}, {1.2, 1.2}},
@@ -631,9 +648,9 @@ data:extend({{
   render_layer   = "object",
   destructible   = false,
   collision_mask = {layers = {}},
+  -- No result/results: minable, but yields nothing (mining it only fires the research trigger).
   minable = {
     mining_time = 2,
-    results     = {{type = "item", name = "iron-plate", amount = 1}},
   },
   picture = {
     filename = "__base__/graphics/icons/medium-biter.png",
@@ -781,21 +798,83 @@ data:extend({
 })
 
 -- Pheromone Emitter: placeable device that attracts and spawns biters via script.
--- Based on vanilla beacon with all beacon effects zeroed out and void energy source.
+-- A simple-entity-with-owner wearing the vanilla beacon's art, so its tooltip has none of
+-- the beacon's module / distribution-strength lines. The light is tinted red, as the old
+-- beacon-based emitter showed it (beacon light with no modules).
 -- surface_conditions restricts placement to Nauvis (nauvis-native = 1).
 do
-  local emitter = table.deepcopy(data.raw["beacon"]["beacon"])
-  emitter.name                     = "pheromone-emitter"
-  emitter.minable                  = {mining_time = 0.5, result = "pheromone-emitter"}
-  emitter.max_health               = 1200
-  emitter.energy_source            = {type = "void"}
-  emitter.energy_usage             = "1W"
-  emitter.supply_area_distance     = 0
-  emitter.distribution_effectivity = 0
-  emitter.module_slots             = 0
-  emitter.allowed_effects          = {}
-  emitter.surface_conditions       = {{property = "nauvis-native", min = 1}}
-  data:extend({emitter})
+  local util   = require("util")
+  local beacon = data.raw["beacon"]["beacon"]
+  local light = {
+    filename        = "__base__/graphics/entity/beacon/beacon-light.png",
+    line_length     = 9,
+    width           = 110,
+    height          = 186,
+    frame_count     = 45,
+    animation_speed = 0.5,
+    scale           = 0.5,
+    shift           = util.by_pixel(0.5, -18),
+    blend_mode      = "additive",
+  }
+  local light_tinted = table.deepcopy(light)
+  light_tinted.tint = {1, 0, 0}
+  local light_glow = table.deepcopy(light)
+  light_glow.draw_as_light = true
+
+  data:extend({{
+    type                   = "simple-entity-with-owner",
+    name                   = "pheromone-emitter",
+    icon                   = beacon.icon,
+    icon_size              = beacon.icon_size,
+    flags                  = {"placeable-player", "player-creation"},
+    minable                = {mining_time = 0.5, result = "pheromone-emitter"},
+    max_health             = 1200,
+    is_military_target     = true,   -- biters treat it as a priority target
+    corpse                 = beacon.corpse,
+    dying_explosion        = beacon.dying_explosion,
+    damaged_trigger_effect = table.deepcopy(beacon.damaged_trigger_effect),
+    impact_category        = beacon.impact_category,
+    collision_box          = beacon.collision_box,
+    selection_box          = beacon.selection_box,
+    drawing_box_vertical_extension = beacon.drawing_box_vertical_extension,
+    surface_conditions     = {{property = "nauvis-native", min = 1}},
+    render_layer           = "object",
+    lower_render_layer     = "floor-mechanics",
+    lower_pictures = {
+      layers = {
+        {
+          filename = "__base__/graphics/entity/beacon/beacon-bottom.png",
+          width    = 212,
+          height   = 192,
+          scale    = 0.5,
+          shift    = util.by_pixel(0.5, 1),
+        },
+        {
+          filename       = "__base__/graphics/entity/beacon/beacon-shadow.png",
+          width          = 244,
+          height         = 176,
+          scale          = 0.5,
+          draw_as_shadow = true,
+          shift          = util.by_pixel(12.5, 0.5),
+        },
+      },
+    },
+    animations = {
+      layers = {
+        {
+          filename        = "__base__/graphics/entity/beacon/beacon-top.png",
+          width           = 96,
+          height          = 140,
+          scale           = 0.5,
+          repeat_count    = 45,
+          animation_speed = 0.5,
+          shift           = util.by_pixel(3, -19),
+        },
+        light_tinted,
+        light_glow,
+      },
+    },
+  }})
 end
 
 -- Pheromone Emitter Nest: decorative invulnerable spawner placed around the emitter.
@@ -810,6 +889,40 @@ do
   nest.minable                    = nil
   nest.flags = {"not-blueprintable", "not-deconstructable", "not-repairable", "not-rotatable"}
   data:extend({nest})
+end
+
+-- Frenzied units: the Pheromone Emitter spawns these instead of the vanilla units.
+-- Stickers can only change movement speed, not attack speed, so the frenzy is baked into
+-- copies of the vanilla prototypes. The body colour (the non-overlay tint) turns blood red.
+-- Script-spawned only; no spawner lists them.
+do
+  local SPEED_MULT    = 1.5   -- movement speed ×1.5
+  local COOLDOWN_MULT = 0.6   -- attack cooldown ×0.6 (≈67% more attacks per second)
+  local FRENZY_TINT   = {r = 0.85, g = 0.08, b = 0.05, a = 1}
+
+  local function redden(t)
+    if type(t) ~= "table" then return end
+    if t.tint and not t.tint_as_overlay then t.tint = FRENZY_TINT end
+    for _, v in pairs(t) do redden(v) end
+  end
+
+  for _, base_name in ipairs({"big-biter", "behemoth-biter", "behemoth-spitter"}) do
+    local u = table.deepcopy(data.raw["unit"][base_name])
+    u.name                       = "frenzied-" .. base_name
+    u.localised_name             = {"entity-name.frenzied-unit", {"entity-name." .. base_name}}
+    u.hidden                     = true
+    u.movement_speed             = u.movement_speed * SPEED_MULT
+    if u.distance_per_frame then  -- keep the legs in step with the faster gait
+      u.distance_per_frame = u.distance_per_frame * SPEED_MULT
+    end
+    u.attack_parameters.cooldown = u.attack_parameters.cooldown * COOLDOWN_MULT
+    redden(u.run_animation)
+    redden(u.attack_parameters)
+    u.factoriopedia_simulation   = nil
+    u.spawning_time_modifier     = nil
+    u.absorptions_to_join_attack = nil
+    data:extend({u})
+  end
 end
 
 
@@ -877,7 +990,7 @@ if mods["panglia_planet"] then
   }})
 end
 
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   -- vault-entry-portal: placed by vault-entry-pass; on_built_entity teleports player and destroys it.
   local vault_portal = table.deepcopy(data.raw["container"]["iron-chest"])
   vault_portal.name           = "vault-entry-portal"
@@ -904,7 +1017,7 @@ if mods["planet-rabbasca"] then
   data:extend({{
     type           = "simple-entity",
     name           = "ancient-rabbits-foote",
-    icon           = "__base__/graphics/icons/copper-ore.png",
+    icon           = "__armor-adventure__/graphics/icons/ancient-rabbits-foote.png",
     icon_size      = 64,
     flags          = {"placeable-neutral", "not-blueprintable", "not-deconstructable"},
     render_layer   = "object",
@@ -915,10 +1028,10 @@ if mods["planet-rabbasca"] then
       results     = {},  -- quality item given manually by on_player_mined_entity handler
     },
     picture = {
-      filename = "__base__/graphics/icons/copper-ore.png",
-      width    = 64,
-      height   = 64,
-      scale    = 3,
+      filename = "__armor-adventure__/graphics/icons/ancient-rabbits-foote-192.png",
+      width    = 192,
+      height   = 192,
+      scale    = 1,  -- same 6-tile size as the old 64 px × 3 placeholder
     },
     collision_box = {{-0.9, -0.9}, {0.9, 0.9}},
     selection_box = {{-1.2, -1.2}, {1.2, 1.2}},

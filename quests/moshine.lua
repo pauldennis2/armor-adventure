@@ -95,15 +95,18 @@ end
 
 -- Insert a quality-matched token into any data-processor inside the fitted loop
 -- that has the matching recipe active and does not already hold a token of any quality.
+-- Returns true if at least one processor with the matching recipe was inside the loop.
 local function grant_token(surface, cx, cy, radius, token_name, recipe_name, quality_name)
     local procs = surface.find_entities_filtered{
         name     = PROCESSOR_NAME,
         position = {x = cx, y = cy},
         radius   = radius * INSIDE_FACTOR,
     }
+    local found = false
     for _, proc in ipairs(procs) do
         local recipe = proc.get_recipe()
         if recipe and recipe.name == recipe_name then
+            found = true
             local inv = proc.get_inventory(defines.inventory.crafter_input)
             if inv then
                 local has_token = false
@@ -119,6 +122,43 @@ local function grant_token(surface, cx, cy, radius, token_name, recipe_name, qua
             end
         end
     end
+    return found
+end
+
+-- Hints: every HINT_INTERVAL ticks, a train carrying an agitated core shows a short line
+-- over its lead locomotive that nudges the player toward the next missing step, without
+-- spelling it out: too slow → not circling → nothing listening at the center of the loop.
+-- A train that is already producing data shows nothing.
+local HINT_INTERVAL = 360   -- 6 s; must be a multiple of 3 (on_tick_3)
+local HINT_RECENT   = 120   -- ticks: how long a circle/grant detection counts as "current"
+local HINT_MIN_SPEED = 0.05 -- tiles/tick: a train this slow counts as stopped (no hint)
+
+local function show_hint(train, key)
+    local loco = train.front_stock
+    if not (loco and loco.valid) then return end
+    rendering.draw_text{
+        text          = {"armor-adventure." .. key},
+        surface       = loco.surface,
+        target        = loco,
+        target_offset = {0, -3},
+        color         = {r = 0.75, g = 0.55, b = 1, a = 1},
+        scale         = 1.3,
+        alignment     = "center",
+        time_to_live  = 300,
+    }
+end
+
+local function maybe_hint(train, state, tick)
+    local speed = math.abs(train.speed)
+    if speed < HINT_MIN_SPEED then return end
+    if not train_core_quality(train) then return end
+    if speed < SPEED_MIN then
+        show_hint(train, "moshine-hint-faster")
+    elseif tick - (state.circle or -math.huge) > HINT_RECENT then
+        show_hint(train, "moshine-hint-circle")
+    elseif tick - (state.grant or -math.huge) > HINT_RECENT then
+        show_hint(train, "moshine-hint-center")
+    end
 end
 
 function M.on_tick_3()
@@ -126,8 +166,12 @@ function M.on_tick_3()
     if not surface then return end
 
     storage.moshine_train_positions = storage.moshine_train_positions or {}
-    local history = storage.moshine_train_positions
+    storage.moshine_train_state     = storage.moshine_train_state or {}
+    local history     = storage.moshine_train_positions
+    local train_state = storage.moshine_train_state
     local seen        = {}
+    local tick        = game.tick
+    local hint_pass   = tick % HINT_INTERVAL == 0
 
     local locos     = surface.find_entities_filtered{type = "locomotive"}
     local processed = {}
@@ -136,6 +180,11 @@ function M.on_tick_3()
         if not train.valid             then goto continue end
         if processed[train.id]         then goto continue end
         processed[train.id] = true
+
+        local state = train_state[train.id] or {}
+        train_state[train.id] = state
+        if hint_pass then maybe_hint(train, state, tick) end
+
         if math.abs(train.speed) < SPEED_MIN then goto continue end
 
         seen[train.id] = true
@@ -168,6 +217,7 @@ function M.on_tick_3()
 
         local cx, cy, radius = fit_circle(h[1], h[4], h[8])
         if not cx or radius < MIN_RADIUS then goto continue end
+        state.circle = tick
 
         local token, recipe
         if cross > 0 then
@@ -176,7 +226,9 @@ function M.on_tick_3()
             token, recipe = WIDDERSHINS_TOKEN, "widdershins-motion-data"
         end
 
-        grant_token(surface, cx, cy, radius, token, recipe, core_quality)
+        if grant_token(surface, cx, cy, radius, token, recipe, core_quality) then
+            state.grant = tick
+        end
 
         ::continue::
     end
@@ -184,6 +236,11 @@ function M.on_tick_3()
     for id in pairs(history) do
         if not seen[id] then
             history[id] = nil
+        end
+    end
+    for id in pairs(train_state) do
+        if not processed[id] then
+            train_state[id] = nil
         end
     end
 end

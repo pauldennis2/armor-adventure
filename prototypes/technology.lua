@@ -163,8 +163,10 @@ if mods["Moshine"] then
       unit = {
         count = 30,
         ingredients = {
-          {"datacell-raw-data",      1},
-          {"datacell-ai-model-data", 1},
+          {"datacell-raw-data",        1},
+          {"datacell-ai-model-data",   1},
+          {"datacell-equation",        1},
+          {"datacell-solved-equation", 1},
         },
         time = 400000,
       },
@@ -454,11 +456,12 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "mech-armor-mk2"},
+      -- {type = "unlock-recipe", recipe = "bottled-fairy"},  -- Bottled Fairy shelved (hidden)
     },
   },
 })
 
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   data:extend({
     {
       type = "technology",
@@ -590,13 +593,14 @@ if settings.startup["armor-adventure-exploration-mode"].value then
   if mods["Moshine"]         then table.insert(to_cover, "personal-tesla-turret") end
   if mods["panglia_planet"]  then table.insert(to_cover, "time-fracking") end
   if mods["panglia_planet"]  then table.insert(to_cover, "personal-time-stopper") end
-  if mods["planet-rabbasca"] then
+  if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
     table.insert(to_cover, "armor-adventure-rabbasca")
     table.insert(to_cover, "conquer-the-vault")
     table.insert(to_cover, "personal-warp-pylon")
   end
   if mods["castra-prime"]    then table.insert(to_cover, "castra-simulac-investigation") end
   if mods["castra-prime"]    then table.insert(to_cover, "operation-data-tap") end
+  if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
 
   local shadows = {}
   for _, tech_name in ipairs(to_cover) do

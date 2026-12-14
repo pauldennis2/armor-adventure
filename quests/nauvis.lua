@@ -5,12 +5,16 @@
 -- Three phases shift the biter type mix from mostly-big to mostly-behemoth+spitter.
 -- On completion: purge pulse, reward drop, nests removed.
 
+local common = require("quests.common")
+
 local nauvis = {}
 
 local CHARGE_TICKS     = 3600   -- 1 minute (testing; production: 7200–10800)
 local NEST_RADIUS      = 70     -- tiles from emitter to each nest spawn point
 local TRICKLE_PER_NEST = 2      -- units per nest per 300-tick trickle
 local KILL_RADIUS      = 50     -- tiles: purge radius on completion
+local SPAWN_MIN        = 16     -- tiles: biters appear SPAWN_MIN–SPAWN_MAX from the emitter
+local SPAWN_MAX        = 30
 
 local PHASE2_START = 0.33
 local PHASE3_START = 0.66
@@ -43,19 +47,28 @@ local function get_phase(ticks_charged)
     end
 end
 
--- Spawn a single biter within natural attack-detection range of the emitter.
--- set_command does not exist on LuaEntity in Factorio 2.0, so we rely on biter
--- AI to detect and attack the nearest enemy building once they're close enough.
-local function spawn_unit_near(surface, emitter_pos, unit_name)
+-- Spawn a single frenzied unit SPAWN_MIN–SPAWN_MAX tiles from the emitter and order it
+-- to attack the emitter. by_enemy distraction lets it fight turrets and the player that
+-- shoot at it on the way in; afterwards it resumes the attack on the emitter.
+local function spawn_unit_near(emitter, unit_name)
+    local surface     = emitter.surface
+    local emitter_pos = emitter.position
     local angle = math.random() * 2 * math.pi
-    local r     = 8 + math.random() * 7   -- 8–15 tiles from emitter
+    local r     = SPAWN_MIN + math.random() * (SPAWN_MAX - SPAWN_MIN)
     local pos   = {
         x = emitter_pos.x + math.cos(angle) * r,
         y = emitter_pos.y + math.sin(angle) * r,
     }
-    local p = surface.find_non_colliding_position(unit_name, pos, 5, 0.5)
-    if p then
-        surface.create_entity({name = unit_name, position = p, force = "enemy"})
+    local name = "frenzied-" .. unit_name
+    local p = surface.find_non_colliding_position(name, pos, 5, 0.5)
+    if not p then return end
+    local unit = surface.create_entity({name = name, position = p, force = "enemy"})
+    if unit and unit.valid and unit.commandable then
+        unit.commandable.set_command({
+            type        = defines.command.attack,
+            target      = emitter,
+            distraction = defines.distraction.by_enemy,
+        })
     end
 end
 
@@ -64,7 +77,7 @@ local function spawn_wave(entry, count)
     if not emitter.valid then return end
     local phase = get_phase(entry.ticks_charged)
     for _ = 1, count do
-        spawn_unit_near(emitter.surface, emitter.position, pick_unit(phase))
+        spawn_unit_near(emitter, pick_unit(phase))
     end
 end
 
@@ -219,20 +232,12 @@ function nauvis.on_gigantoid_died(entity)
         stack         = {name = "gigantic-chitinous-shell", count = 1, quality = quality},
         enable_looted = true,
     }
-    local remains_pos = surface.find_non_colliding_position("gigantoid-remains", pos, 5, 0.5) or pos
-    local remains = surface.create_entity({name = "gigantoid-remains", position = remains_pos, force = "neutral"})
-    if remains and remains.valid then
-        rendering.draw_text{
-            text          = "★ Survey the remains",
-            surface       = surface,
-            target        = remains,
-            target_offset = {0, -2.5},
-            color         = {r = 1, g = 0.8, b = 0, a = 1},
-            scale         = 1.5,
-            alignment     = "center",
-            time_to_live  = 3600,
-        }
-    end
+    common.spawn_quest_remains{
+        surface  = surface,
+        name     = "gigantoid-remains",
+        position = pos,
+        label    = "Survey the remains",
+    }
     game.print("[color=yellow]The Gigantoid Spitter has fallen! Collect the Chitinous Shell, then mine its remains to complete the field survey.[/color]")
 end
 

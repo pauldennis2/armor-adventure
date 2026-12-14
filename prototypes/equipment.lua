@@ -7,29 +7,22 @@ regen_plating.categories  = MK2_CATEGORY
 regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/regenerative-plating.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 data:extend({ regen_plating })
 
-local combat_roboport = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
-combat_roboport.name                = "personal-combat-roboport"
-combat_roboport.take_result         = "personal-combat-roboport"
-combat_roboport.robot_limit         = 0
-combat_roboport.construction_radius = 0
-combat_roboport.categories          = MK2_CATEGORY
-combat_roboport.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-defender.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
-
-local combat_roboport_distractor = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
-combat_roboport_distractor.name                = "personal-combat-roboport-distractor"
-combat_roboport_distractor.take_result         = "personal-combat-roboport-distractor"
-combat_roboport_distractor.robot_limit         = 0
-combat_roboport_distractor.construction_radius = 0
-combat_roboport_distractor.categories          = MK2_CATEGORY
-combat_roboport_distractor.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-distractor.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
-
-local combat_roboport_destroyer = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
-combat_roboport_destroyer.name                = "personal-combat-roboport-destroyer"
-combat_roboport_destroyer.take_result         = "personal-combat-roboport-destroyer"
-combat_roboport_destroyer.robot_limit         = 0
-combat_roboport_destroyer.construction_radius = 0
-combat_roboport_destroyer.categories          = MK2_CATEGORY
-combat_roboport_destroyer.sprite              = {filename = "__armor-adventure__/graphics/icons/pcr-destroyer.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
+-- Personal Combat Roboports: all behaviour lives in control.lua (looked up by name).
+-- inventory-bonus-equipment with no bonus is fully inert: no energy source, no robot
+-- slots, so the tooltip shows none of the roboport stats (robot limit 0, 0x0 area, ...).
+local function combat_roboport_eq(name, icon)
+  return {
+    type        = "inventory-bonus-equipment",
+    name        = name,
+    take_result = name,
+    sprite      = {filename = icon, width = 64, height = 64, scale = 1},  -- 2×2 cells × 32 px
+    shape       = {width = 2, height = 2, type = "full"},
+    categories  = MK2_CATEGORY,
+  }
+end
+local combat_roboport            = combat_roboport_eq("personal-combat-roboport",            "__armor-adventure__/graphics/icons/pcr-defender.png")
+local combat_roboport_distractor = combat_roboport_eq("personal-combat-roboport-distractor", "__armor-adventure__/graphics/icons/pcr-distractor.png")
+local combat_roboport_destroyer  = combat_roboport_eq("personal-combat-roboport-destroyer",  "__armor-adventure__/graphics/icons/pcr-destroyer.png")
 
 local robot_stash = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
 robot_stash.name                = "personal-robot-stash"
@@ -47,7 +40,7 @@ personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png"
 
 data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, robot_stash, personal_beacon_eq })
 
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   local personal_warp_pylon_eq               = table.deepcopy(data.raw["movement-bonus-equipment"]["exoskeleton-equipment"])
   personal_warp_pylon_eq.name                = "personal-warp-pylon-equipment"
   personal_warp_pylon_eq.take_result         = "personal-warp-pylon-equipment"
@@ -172,10 +165,10 @@ local acs_eq = {
   name               = "armor-forging-station-equipment",
   take_result        = "armor-forging-station",
   sprite             = {
-    filename = "__armor-adventure__/graphics/entity/armor-crafting-station/base/armor-crafting-station-icon.png",
-    width    = 640,
-    height   = 640,
-    scale    = 0.1,  -- 640 px → 2 cells × 32 px
+    filename = "__armor-adventure__/graphics/icons/armor-forging-station.png",
+    width    = 64,
+    height   = 64,
+    scale    = 1,  -- 2×2 cells × 32 px
   },
   shape              = {width = 2, height = 2, type = "full"},
   categories         = {"armor", "armor-adventure-mk2"},
@@ -205,4 +198,26 @@ data:extend({
   component_eq("promethium-armor-electronics", "__armor-adventure__/graphics/icons/promethium-armor-electronics.png"),
   component_eq("thermodynamic-regulator",      "__armor-adventure__/graphics/icons/thermodynamic-regulator.png"),
   component_eq("nauvis-armor-piece",           "__armor-adventure__/graphics/icons/nauvis-armor-piece.png"),
+})
+
+-- Bottled Fairy (proof of concept): 1×1, Promethium Armor only. Does nothing while equipped;
+-- control.lua spends it when the wearer takes a lethal hit (full heal + 3 s invulnerability)
+-- and puts an Empty Bottle in its slot. A 1 J battery is the most inert equipment type
+-- (belt-immunity, used for the planet components, would grant belt immunity).
+-- Icons are vanilla placeholders.
+local function inert_eq(name, icon)
+  return {
+    type          = "battery-equipment",
+    name          = name .. "-equipment",
+    take_result   = name,
+    sprite        = {filename = icon, width = 64, height = 64, scale = 0.5},  -- 1×1 cell, first mipmap
+    shape         = {width = 1, height = 1, type = "full"},
+    categories    = MK2_CATEGORY,
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "1J"},
+    hidden        = true,  -- shelved proof of concept; code kept
+  }
+end
+data:extend({
+  inert_eq("bottled-fairy", "__base__/graphics/icons/defender-capsule.png"),
+  inert_eq("empty-bottle",  "__base__/graphics/icons/fluid/barreling/barrel-empty.png"),
 })

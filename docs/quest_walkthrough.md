@@ -63,14 +63,14 @@ Note: Almost all planetary quests require or strongly encourage their components
 
 **Technology:** Gleba Pentapod Investigation
 
-**Unlocks:** Harvester recipe, Neural Override Dart recipe, Bio Interface recipe
+**Unlocks:** Harvester recipe, Neural Override 'Hamelin' Dart recipe, Bio Interface recipe
 
 **Goal:** Craft a Bio Interface
 
 ### Steps
 
 1. Research **Gleba Pentapod Investigation**.
-2. Craft **Neural Override Darts** (unlocked by the research). These are fired from a regular rocket launcher or rocket turret.
+2. Craft **Neural Override 'Hamelin' Darts** (unlocked by the research). These can only be fired from the player's rocket launcher (not rocket turrets).
 3. Fire the darts at **enemy pentapods**. Successfully hit enemies will switch to follow the player, although they may wander a bit.
 4. Build a **Harvester**. It automatically consumes any nearby mind-controlled enemies it finds, and converts their health into **Enemy Biomass** (1 biomass per 1000 HP consumed).
 5. The Harvester further converts biomass to Pentapod Tissue Samples. Combine these with circuits to craft the **Bio Interface**.

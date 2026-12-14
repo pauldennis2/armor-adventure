@@ -181,12 +181,22 @@ if not settings.startup["armor-adventure-custom-textures"].value then
     return am3 and {icon = am3.icon, icon_size = am3.icon_size, graphics_set = am3.graphics_set}
   end
 
+  -- Purple tint so the borrowed art still reads as the AFS. Applied to every sprite
+  -- layer except shadows and glow (the green atom emission stays green, as in the custom art).
+  -- The entity keeps the mod's own 64 px AFS icon (cheap) so it matches the item.
+  local AFS_PURPLE = {r = 0.72, g = 0.5, b = 1, a = 1}
+  local function tint_afs(t)
+    if type(t) ~= "table" then return end
+    if (t.filename or t.filenames or t.stripes) and not t.draw_as_shadow and not t.draw_as_glow then
+      t.tint = AFS_PURPLE
+    end
+    for _, v in pairs(t) do tint_afs(v) end
+  end
+
   local afs = data.raw["assembling-machine"]["armor-forging-station"]
   if afs then
     if mods["castra-prime-assets"] then
       local CP = "__castra-prime-assets__/graphics/atom-forge/"
-      afs.icon      = CP .. "atom-forge-icon.png"
-      afs.icon_size = 64
       afs.graphics_set = {
         reset_animation_when_frozen = true,
         animation = { layers = {
@@ -204,8 +214,9 @@ if not settings.startup["armor-adventure-custom-textures"].value then
       }
     else
       local fb = am3_graphics()
-      if fb then afs.icon = fb.icon; afs.icon_size = fb.icon_size; afs.graphics_set = fb.graphics_set end
+      if fb then afs.graphics_set = table.deepcopy(fb.graphics_set) end  -- copy: tinted below
     end
+    tint_afs(afs.graphics_set)
   end
 
   local harvester = data.raw["assembling-machine"]["harvester"]
@@ -240,16 +251,72 @@ if not settings.startup["armor-adventure-custom-textures"].value then
         }},
       }
     else
+      -- AM3 art is drawn for 3×3; the harvester is 5×5, so scale sprites and shifts by 5/3.
+      -- Deepcopy first: am3_graphics() returns vanilla's own table.
       local fb = am3_graphics()
-      if fb then harvester.icon = fb.icon; harvester.icon_size = fb.icon_size; harvester.graphics_set = fb.graphics_set end
+      if fb then
+        local factor = 5 / 3
+        local function scale_art(t)
+          if type(t) ~= "table" then return end
+          if type(t.scale) == "number" then t.scale = t.scale * factor end
+          if type(t.shift) == "table" then
+            t.shift = {(t.shift[1] or t.shift.x or 0) * factor, (t.shift[2] or t.shift.y or 0) * factor}
+          end
+          for k, v in pairs(t) do
+            if k ~= "shift" then scale_art(v) end
+          end
+        end
+        local gs = table.deepcopy(fb.graphics_set)
+        scale_art(gs)
+        harvester.icon         = fb.icon
+        harvester.icon_size    = fb.icon_size
+        harvester.graphics_set = gs
+      end
     end
+  end
+
+  -- Tenebris Prime copies machines as "bioluminescent-<name>" in data-updates, before the
+  -- swap above, so its copies would still reference the full custom sheets (and load them
+  -- into VRAM). Give the copies the swapped art too; their own glow patch is kept.
+  for _, name in pairs({"armor-forging-station", "harvester"}) do
+    local base = data.raw["assembling-machine"][name]
+    local copy = data.raw["assembling-machine"]["bioluminescent-" .. name]
+    if base and copy then
+      copy.graphics_set = table.deepcopy(base.graphics_set)
+      copy.icon, copy.icon_size, copy.icons = base.icon, base.icon_size, base.icons
+    end
+  end
+end
+
+-- Tenebris Prime's bioluminescent AFS item is a deep copy of ours, so it also has
+-- place_as_equipment_result = the AFS equipment. With two items claiming that equipment,
+-- the engine turned AFS equipment spilled from a consumed armor into the bioluminescent
+-- item. Only the real AFS item may become the equipment.
+do
+  for _, item_type in pairs({"item", "item-with-entity-data"}) do
+    local copy = data.raw[item_type] and data.raw[item_type]["bioluminescent-armor-forging-station"]
+    if copy then copy.place_as_equipment_result = nil end
+  end
+end
+
+-- Neural override dart: only the player's rocket launcher may fire it (rocket turrets
+-- can't, since the dart has its own ammo category). Append rather than replace, in case
+-- another mod already gave the launcher extra categories.
+do
+  local launcher = data.raw["gun"] and data.raw["gun"]["rocket-launcher"]
+  local ap = launcher and launcher.attack_parameters
+  if ap then
+    local cats = ap.ammo_categories or {ap.ammo_category}
+    table.insert(cats, "neural-override-dart")
+    ap.ammo_categories = cats
+    ap.ammo_category   = nil
   end
 end
 
 -- Personal Warp Pylon: invisible assembling-machine deepcopy of rabbasca-warp-pylon.
 -- Must be a crafting machine so Rabbasca's warp dispatch cycle (awake → trigger item → attempt_build_ghost) works.
 -- Graphics stripped via empty graphics_set so nothing is rendered.
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   -- vault-entry-portal: restrict placement to Rabbasca using its own surface-condition API.
   local portal = data.raw["container"]["vault-entry-portal"]
   if portal then Rabbasca.only_on_harenic_surface(portal) end

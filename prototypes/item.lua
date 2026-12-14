@@ -48,12 +48,23 @@ data:extend({
   },
 })
 
+-- The dart has its own ammo category so rocket turrets can't load it. Only the player's
+-- rocket launcher accepts it: data-final-fixes.lua adds the category to that gun.
+-- shoot_protected (as on the vanilla capture robot rocket): auto-targeting skips a target
+-- that already has a dart on the way to it.
 data:extend({
   {
-    type          = "ammo",
-    name          = "neural-override-dart",
-    icon          = "__armor-adventure__/graphics/icons/neural-override-dart.png",
-    ammo_category = "rocket",
+    type     = "ammo-category",
+    name     = "neural-override-dart",
+    icon     = "__armor-adventure__/graphics/icons/neural-override-dart.png",
+    subgroup = "ammo-category",
+  },
+  {
+    type            = "ammo",
+    name            = "neural-override-dart",
+    icon            = "__armor-adventure__/graphics/icons/neural-override-dart.png",
+    ammo_category   = "neural-override-dart",
+    shoot_protected = true,
     ammo_type = {
       action = {
         type = "direct",
@@ -108,8 +119,10 @@ data:extend({
   {
     type                      = "item",
     name                      = "armor-forging-station",
-    icon                      = "__armor-adventure__/graphics/entity/armor-crafting-station/base/armor-crafting-station-icon.png",
-    icon_size                 = 640,
+    -- 64 px copy of the 640 px art: an item lying on the ground is drawn at its icon's
+    -- pixel size, so the 640 px original showed up as a giant fake building.
+    icon                      = "__armor-adventure__/graphics/icons/armor-forging-station.png",
+    icon_size                 = 64,
     place_result              = "armor-forging-station",
     place_as_equipment_result = "armor-forging-station-equipment",
     subgroup                  = "armor-adventure-machines",
@@ -428,7 +441,7 @@ if mods["panglia_planet"] then
   })
 end
 
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   -- Private ammo category with no associated gun — the excavation key is ammo by type
   -- (matching the Rabbasca key aesthetic) but cannot be loaded into any weapon.
   data:extend({{type = "ammo-category", name = "armor-adventure-vault-key"}})
@@ -470,7 +483,7 @@ if mods["planet-rabbasca"] then
     {
       type       = "item",
       name       = "ancient-rabbits-foote",
-      icon       = "__base__/graphics/icons/copper-ore.png",
+      icon       = "__armor-adventure__/graphics/icons/ancient-rabbits-foote.png",
       icon_size  = 64,
       subgroup   = "armor-adventure-materials",
       order      = "z[ancient-rabbits-foote]",
@@ -484,7 +497,7 @@ if mods["castra-prime"] then
     {
       type       = "item",
       name       = "simulac-data-tap",
-      icon       = "__base__/graphics/icons/battery-mk2-equipment.png",
+      icon       = "__armor-adventure__/graphics/icons/simulac-data-tap.png",
       subgroup   = "armor-adventure-materials",
       order      = "z[simulac-data-tap-a]",
       stack_size = 5,
@@ -492,7 +505,7 @@ if mods["castra-prime"] then
     {
       type       = "item",
       name       = "simulac-data-tap-filled",
-      icon       = "__base__/graphics/icons/uranium-fuel-cell.png",
+      icon       = "__armor-adventure__/graphics/icons/simulac-data-tap-filled.png",
       subgroup   = "armor-adventure-materials",
       order      = "z[simulac-data-tap-b]",
       stack_size = 1,
@@ -557,5 +570,29 @@ data:extend({
     order                     = "n[nauvis-armor-piece]",
     stack_size                = 10,
     place_as_equipment_result = "nauvis-armor-piece-equipment",
+  },
+})
+
+-- Bottled Fairy (proof of concept); see prototypes/equipment.lua. Placeholder icons.
+data:extend({
+  {
+    type                      = "item",
+    name                      = "bottled-fairy",
+    icon                      = "__base__/graphics/icons/defender-capsule.png",
+    place_as_equipment_result = "bottled-fairy-equipment",
+    subgroup                  = "armor-adventure-equipment",
+    order                     = "z[bottled-fairy]",
+    hidden                    = true,  -- shelved proof of concept; code kept
+    stack_size                = 10,
+  },
+  {
+    type                      = "item",
+    name                      = "empty-bottle",
+    icon                      = "__base__/graphics/icons/fluid/barreling/barrel-empty.png",
+    place_as_equipment_result = "empty-bottle-equipment",
+    subgroup                  = "armor-adventure-equipment",
+    order                     = "z[bottled-fairy-empty]",
+    hidden                    = true,
+    stack_size                = 10,
   },
 })

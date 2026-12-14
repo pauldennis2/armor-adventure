@@ -30,7 +30,7 @@ data:extend({
     energy_required = 30,
     categories      = {"armor-forging"},
     ingredients = {
-      {type = "item", name = "demolisher-heart-fragment-large", amount = 3},
+      {type = "item", name = "demolisher-heart-fragment-large", amount = 9},
       {type = "item", name = "steel-plate",                     amount = 200},
       {type = "item", name = "low-density-structure",           amount = 50},
       {type = "item", name = "tungsten-plate",                  amount = 200},
@@ -54,11 +54,11 @@ data:extend({
       {type = "item", name = "demolisher-heart", amount = 1},
     },
     results = {
-      {type = "item", name = "demolisher-heart-fragment-large", amount_min = 1, amount_max = 3},
-      {type = "item", name = "demolisher-heart-fragment-small", amount_min = 2, amount_max = 6},
+      {type = "item", name = "demolisher-heart-fragment-large", amount_min = 1, amount_max = 2},
+      {type = "item", name = "demolisher-heart-fragment-small", amount_min = 2, amount_max = 4},
     },
   },
-  -- Compress 5 small fragments into 1 large fragment.
+  -- Compress 8 small fragments into 1 large fragment.
   {
     type               = "recipe",
     name               = "demolisher-heart-fragment-compress",
@@ -66,7 +66,7 @@ data:extend({
     energy_required    = 10,
     allow_productivity = true,
     ingredients = {
-      {type = "item", name = "demolisher-heart-fragment-small", amount = 5},
+      {type = "item", name = "demolisher-heart-fragment-small", amount = 8},
     },
     results = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1}},
   },
@@ -487,7 +487,7 @@ if mods["castra-prime"] then
   }})
 end
 
-if mods["planet-rabbasca"] then
+if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   data:extend({
     {
       type            = "recipe",
@@ -664,6 +664,17 @@ data:extend({{
   allow_productivity = true,
 }})
 
+-- Bottled Fairy (proof of concept, shelved): hidden; its forge-promethium-armor unlock is commented out.
+data:extend({{
+  type            = "recipe",
+  name            = "bottled-fairy",
+  hidden          = true,  -- shelved proof of concept; not unlocked by any tech
+  enabled         = false,
+  energy_required = 1,
+  ingredients     = {{type = "item", name = "electronic-circuit", amount = 1}},
+  results         = {{type = "item", name = "bottled-fairy", amount = 1}},
+}})
+
 -- Prevent Castra Prime's Forge from re-categorizing our recipes.
 -- Must be set here (data.lua stage) — Castra reads this flag in data-updates.lua,
 -- before data-final-fixes.lua runs, so setting it there is always too late.
@@ -686,6 +697,7 @@ do
     "personal-warp-pylon-equipment", "personal-warp-pylon-quality-upgrade",
     "vault-excavation-key",
     "vault-entry-extraction",
+    "bottled-fairy",
   }
   for _, name in ipairs(our_recipes) do
     local r = data.raw["recipe"][name]

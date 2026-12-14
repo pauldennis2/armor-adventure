@@ -21,9 +21,13 @@ Concerns logged for later review. Not urgent; revisit after the Factorio 2.1 por
    "technology with name 'personal-time-stopper' does not exist". Wrap the custom-input and shortcut in
    `if mods["panglia_planet"]` (and check control.lua handles the input not existing).
 
-4. **Large demolisher fragment recycling is overwritten.** The recycler mod auto-generates a reverse
-   recipe for `demolisher-heart-fragment-compress` (5 small → 1 large) named
-   `demolisher-heart-fragment-large-recycling`, which replaces ours. In-game it gives 1.25 small
-   fragments instead of "25% chance of itself". The small-fragment one is fine. Fix: add
-   `auto_recycle = false` to the compress recipe (`prototypes/recipe.lua`, ~line 61). This may predate
-   2.1; couldn't verify against 2.0's code.
+## Logged 2026-12-13
+
+4. **Low priority: dart quality probably does nothing.** `quests/gleba.lua` has a
+   `DART_QUALITY_MULTIPLIER` (normal ×1 … legendary ×5 biomass from a harvested unit), but the
+   quality is read from `event.source_entity` in the `mind-control-hit` script trigger. That's the
+   shooter (the character, always normal quality), not the dart, so every dart likely counts as
+   normal. Untested. To fix it, find a way to carry the ammo's quality to the hit, for example
+   reading the quality of the ammo in the player's gun slot when the dart is fired, or giving each
+   quality its own projectile. Then decide what quality should scale (biomass, follow speed, or the
+   size of enemy it can control).

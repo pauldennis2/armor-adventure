@@ -1,6 +1,6 @@
 {
   "name": "armor-adventure",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "title": "Armor Adventure",
   "author": "erronius",
   "contact": "",
@@ -15,6 +15,7 @@
     "? apia",
     "? Moshine",
     "? panglia_planet",
-    "? planet-rabbasca"
+    "? planet-rabbasca",
+    "? skewer_planet_vesta"
   ]
 }

@@ -1,10 +1,9 @@
--- Quest: Gleba (Mind Control, Harvester, Personal Tesla Turret, Demolisher Heart)
+-- Quest: Gleba (Mind Control, Harvester, Personal Tesla Turret)
 
 local gleba = {}
 
 local HARVESTER_RANGE  = 10
 local HP_PER_PART      = 1000
-local HEART_DROP_RANGE = 75
 
 local DART_QUALITY_MULTIPLIER = {
     normal    = 1,
@@ -68,6 +67,11 @@ function gleba.on_script_trigger_effect(event)
         if target.commandable then
             target.commandable.set_command{type = defines.command.wander, distraction = defines.distraction.none}
         end
+        target.surface.create_entity({
+            name     = "mind-control-haste-sticker",
+            position = target.position,
+            target   = target,
+        })
         storage.mind_controlled = storage.mind_controlled or {}
         storage.mind_controlled[target.unit_number] = target
         local q_name = event.source_entity and event.source_entity.valid
@@ -221,29 +225,6 @@ function gleba.on_entity_died(event)
 
     if ent.name == "harvester" then
         gleba.unregister_harvester(ent)
-
-    elseif ent.name == "big-demolisher" then
-        local nearby = ent.surface.find_entities_filtered({
-            type     = "character",
-            position = ent.position,
-            radius   = HEART_DROP_RANGE,
-        })
-        if #nearby == 0 then return end
-        local remains_pos = ent.surface.find_non_colliding_position("big-demolisher-remains", ent.position, 5, 0.5) or ent.position
-        local remains = ent.surface.create_entity({name = "big-demolisher-remains", position = remains_pos, force = "neutral"})
-        if remains and remains.valid then
-            rendering.draw_text{
-                text          = "★ Extract the heart",
-                surface       = ent.surface,
-                target        = remains,
-                target_offset = {0, -3},
-                color         = {r = 1, g = 0.6, b = 0, a = 1},
-                scale         = 1.5,
-                alignment     = "center",
-                time_to_live  = 3600,
-            }
-        end
-        game.print("[color=yellow]Big Demolisher slain! Mine its remains to extract the Demolisher Heart.[/color]")
     end
 end
 

@@ -1,6 +1,8 @@
 local quests          = require("quests.quests")
 local aquilo_quest    = require("quests.aquilo")
-local rabbasca_quest  = script.active_mods["planet-rabbasca"] ~= nil and require("quests.rabbasca") or nil
+local fusion_roboport = require("fusion_roboport")
+local RABBASCA_ON     = script.active_mods["planet-rabbasca"] ~= nil and require("features").rabbasca
+local rabbasca_quest  = RABBASCA_ON and require("quests.rabbasca") or nil
 
 local ARMOR_NAME = "mech-armor-mk2"
 
@@ -9,7 +11,7 @@ local create_personal_beacon
 local destroy_personal_beacon
 local sync_personal_beacon
 
-local HAS_RABBASCA    = script.active_mods["planet-rabbasca"] ~= nil
+local HAS_RABBASCA    = RABBASCA_ON  -- false while features.rabbasca is off
 local HAS_CASTRA      = script.active_mods["castra-prime"]    ~= nil
 local HAS_MOSHINE     = script.active_mods["Moshine"]         ~= nil
 local HAS_PANGLIA     = script.active_mods["panglia_planet"]  ~= nil
@@ -54,6 +56,7 @@ if EXPLORATION_MODE then
     COVERED_TECHS["conquer-the-vault-covered"]            = "conquer-the-vault"
   end
   if HAS_CASTRA      then COVERED_TECHS["castra-simulac-investigation-covered"]    = "castra-simulac-investigation" end
+  if script.active_mods["skewer_planet_vesta"] then COVERED_TECHS["personal-fusion-roboport-covered"] = "personal-fusion-roboport" end
   if HAS_CASTRA      then COVERED_TECHS["operation-data-tap-covered"]             = "operation-data-tap" end
 end
 
@@ -179,6 +182,14 @@ script.on_configuration_changed(function(data)
   if EXPLORATION_MODE then
     for _, force in pairs(game.forces) do reveal_all_exploration_techs(force) end
   end
+  -- Bottled Fairy is shelved (hidden, no tech unlock). If it returns, re-enable this so saves
+  -- that already researched forge-promethium-armor get the recipe:
+  -- for _, force in pairs(game.forces) do
+  --   local tech = force.technologies["forge-promethium-armor"]
+  --   if tech and tech.researched and force.recipes["bottled-fairy"] then
+  --     force.recipes["bottled-fairy"].enabled = true
+  --   end
+  -- end
   -- LuaRenderObjects are not saved; wipe and recreate for any active time stoppers.
   storage.time_stopper_render = {}
   for _, player in pairs(game.players) do
@@ -212,6 +223,7 @@ script.on_event(defines.events.on_player_armor_inventory_changed, function(event
   storage.mk2_penalties[player.index] = storage.mk2_penalties[player.index] or {}
   sync_player_bonuses(player)
   sync_personal_beacon(player)
+  fusion_roboport.sync(player)
   if HAS_RABBASCA then sync_personal_warp_pylon(player) end
   sync_acs_crafting_bonus(player)
 end)
@@ -241,6 +253,7 @@ script.on_event(defines.events.on_player_respawned, function(event)
   local player = game.players[event.player_index]
   sync_player_bonuses(player)
   sync_personal_beacon(player)
+  fusion_roboport.sync(player)
   if HAS_RABBASCA then sync_personal_warp_pylon(player) end
   -- New character has clean modifiers; clear time stopper state without removal.
   storage.time_stopper_active[player.index] = nil
@@ -271,6 +284,8 @@ local UNIQUE_EQUIPMENT = {
   ["personal-time-stopper"]               = "personal-time-stopper",
   [QUANTUM_COIL_EQUIP]                    = "quantum-coil",
   [ACS_EQUIP]                             = ACS_EQUIP,
+  ["bottled-fairy-equipment"]             = "bottled-fairy",
+  ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
 }
 if HAS_RABBASCA then
   UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
@@ -313,6 +328,8 @@ local UNIQUE_GROUP_LABEL = {
   ["personal-warp-pylon"]         = {"item-name." .. PERSONAL_WARP_PYLON_EQUIP},
   ["quantum-coil"]                = {"item-name.quantum-coil"},
   [ACS_EQUIP]                     = {"item-name.armor-forging-station"},
+  ["bottled-fairy"]               = {"item-name.bottled-fairy"},
+  ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
 }
 
 local function find_player_for_grid(grid)
@@ -490,6 +507,12 @@ script.on_event(defines.events.on_equipment_inserted, function(event)
     local player = find_player_for_grid(grid)
     if player then sync_acs_crafting_bonus(player) end
   end
+
+  -- Personal fusion roboport: create the hidden roboport and its bots
+  if eq_name == "personal-fusion-roboport-equipment" then
+    local player = find_player_for_grid(grid)
+    if player then fusion_roboport.sync(player) end
+  end
 end)
 
 script.on_event(defines.events.on_equipment_removed, function(event)
@@ -498,6 +521,10 @@ script.on_event(defines.events.on_equipment_removed, function(event)
   if name == PERSONAL_BEACON_EQUIP then
     local player = find_player_for_grid(event.grid)
     if player then sync_personal_beacon(player) end
+  end
+  if name == "personal-fusion-roboport-equipment" then
+    local player = find_player_for_grid(event.grid)
+    if player then fusion_roboport.sync(player) end
   end
   if HAS_RABBASCA and name == PERSONAL_WARP_PYLON_EQUIP then
     local player = find_player_for_grid(event.grid)
@@ -508,6 +535,72 @@ script.on_event(defines.events.on_equipment_removed, function(event)
     if player then sync_acs_crafting_bonus(player) end
   end
 end)
+
+-- Spilled AFS → building. Handcrafting with an armor ingredient (e.g. Mech Armor →
+-- Promethium Armor) empties that armor's grid into the player's inventory, and what
+-- doesn't fit is spilled on the ground. An AFS spilled that way is placed as a working
+-- building next to the pile instead of lying there as an item.
+-- Cost: one small-radius find_entities_filtered, only after a handcraft that consumes
+-- an armor (recipe check is cached), so no ongoing UPS cost.
+local AFS_ITEM          = "armor-forging-station"
+local AFS_SPILL_RADIUS  = 10
+local armor_recipe_cache = {}  -- recipe name -> bool (derived from prototypes; deterministic)
+
+local function recipe_consumes_armor(recipe)
+  local cached = armor_recipe_cache[recipe.name]
+  if cached ~= nil then return cached end
+  local result = false
+  for _, ing in pairs(recipe.prototype.ingredients) do
+    local item = ing.type == "item" and prototypes.item[ing.name]
+    if item and item.type == "armor" then result = true break end
+  end
+  armor_recipe_cache[recipe.name] = result
+  return result
+end
+
+local function place_spilled_afs(player)
+  local character = player.character
+  if not (character and character.valid) then return end
+  local surface = character.surface
+  local drops = surface.find_entities_filtered({
+    type = "item-entity", position = character.position, radius = AFS_SPILL_RADIUS,
+  })
+  for _, drop in pairs(drops) do
+    local stack = drop.valid and drop.stack
+    if stack and stack.valid_for_read and stack.name == AFS_ITEM then
+      local quality  = stack.quality.name
+      local center   = drop.position
+      local count    = stack.count
+      drop.destroy()  -- free its spot before searching for room
+      local placed = 0
+      for _ = 1, count do
+        local pos = surface.find_non_colliding_position(AFS_ITEM, center, AFS_SPILL_RADIUS, 1)
+        local built = pos and surface.create_entity({
+          name = AFS_ITEM, position = pos, force = player.force, quality = quality,
+          raise_built = true,
+        })
+        if not built then break end
+        placed = placed + 1
+      end
+      -- No room for some: put those back on the ground as items.
+      if placed < count then
+        surface.spill_item_stack({
+          position = center, stack = {name = AFS_ITEM, count = count - placed, quality = quality},
+        })
+      end
+    end
+  end
+end
+
+-- Which event the spill precedes isn't certain (ingredients leave the inventory when the
+-- craft is queued), so check on both; the second check finds nothing and is harmless.
+local function on_armor_handcraft(event)
+  if not (event.recipe and recipe_consumes_armor(event.recipe)) then return end
+  local player = game.get_player(event.player_index)
+  if player then place_spilled_afs(player) end
+end
+script.on_event(defines.events.on_pre_player_crafted_item, on_armor_handcraft)
+script.on_event(defines.events.on_player_crafted_item,     on_armor_handcraft)
 
 -- Regenerative Plating Hit Effect --
 
@@ -526,7 +619,65 @@ local function has_regen_plating(player)
   return false
 end
 
+-- Bottled Fairy (proof of concept) --
+-- A lethal hit on a character with a Bottled Fairy in its grid is undone: the character
+-- is restored to full health and made invulnerable for FAIRY_INVULN_TICKS, and the fairy
+-- is replaced in its slot by an Empty Bottle. Setting health above 0 inside
+-- on_entity_damaged stops the death. Deaths that skip damage (script die(), surface
+-- deletion) can't be caught.
+
+local FAIRY_EQUIP        = "bottled-fairy-equipment"
+local EMPTY_BOTTLE_EQUIP = "empty-bottle-equipment"
+local FAIRY_INVULN_TICKS = 180  -- 3 s
+
+local function try_fairy_save(character)
+  local grid = character.grid
+  if not grid then return false end
+  local fairy  -- scan instead of grid.find: a bare name may only match normal quality
+  for _, eq in pairs(grid.equipment) do
+    if eq.name == FAIRY_EQUIP then fairy = eq break end
+  end
+  if not fairy then return false end
+
+  local position = fairy.position
+  local quality  = fairy.quality.name
+  grid.take({equipment = fairy})
+  grid.put({name = EMPTY_BOTTLE_EQUIP, position = position, quality = quality})
+
+  character.health       = character.max_health
+  character.destructible = false
+  storage.fairy_invuln   = storage.fairy_invuln or {}
+  storage.fairy_invuln[character.unit_number] = {
+    character = character,
+    expires   = game.tick + FAIRY_INVULN_TICKS,
+  }
+
+  local player = character.player
+  if player then
+    player.create_local_flying_text({text = {"armor-adventure.fairy-saved"}, create_at_cursor = false,
+      position = character.position, color = {r = 1, g = 0.6, b = 0.9}})
+    player.print({"armor-adventure.fairy-saved-detail"})
+  end
+  return true
+end
+
+-- Ends fairy invulnerability. Cheap no-op while nobody is invulnerable.
+script.on_nth_tick(10, function()
+  local invuln = storage.fairy_invuln
+  if not invuln or not next(invuln) then return end
+  local tick = game.tick
+  for id, entry in pairs(invuln) do
+    if not entry.character.valid then
+      invuln[id] = nil
+    elseif tick >= entry.expires then
+      entry.character.destructible = true
+      invuln[id] = nil
+    end
+  end
+end)
+
 script.on_event(defines.events.on_entity_damaged, function(event)
+  if event.final_health <= 0 and try_fairy_save(event.entity) then return end
   if event.final_damage_amount < REGEN_HIT_THRESHOLD then return end
   local player = event.entity.player
   if not player then return end
@@ -1291,6 +1442,7 @@ script.on_event(defines.events.on_player_changed_surface, function(event)
   local player = game.players[event.player_index]
   storage.spark_last_pos[player.index] = nil
   sync_personal_beacon(player)
+  fusion_roboport.sync(player)
   if HAS_RABBASCA then sync_personal_warp_pylon(player) end
   if player.surface.name == "aquilo-fulgoran-depot" then
     aquilo_quest.rebuild_depot_renders()
@@ -1543,30 +1695,6 @@ script.on_nth_tick(60, function()
           }
           storage.personal_warp_pylon_pos[player.index] = {x = pp.x, y = pp.y}
         end
-      end
-    end
-  end
-
-  -- Moshine debug: floating speed label over every train stop on the Moshine surface.
-  -- Shows the speed (tiles/tick) of the first train found on the surface.
-  -- TTL of 70 ticks auto-expires the label before the next redraw, so no storage needed.
-  if HAS_MOSHINE then
-    local moshine = game.surfaces["moshine"]
-    if moshine then
-      local locos  = moshine.find_entities_filtered({type = "locomotive"})
-      local first  = locos[1] and locos[1].train
-      local speed_text = first and string.format("%.3f t/t", math.abs(first.speed)) or "no trains"
-      for _, stop in pairs(moshine.find_entities_filtered({type = "train-stop"})) do
-        rendering.draw_text({
-          text          = speed_text,
-          surface       = moshine,
-          target        = stop,
-          target_offset = {0, -2},
-          color         = {r = 1, g = 1, b = 0.2},
-          scale         = 1.5,
-          alignment     = "center",
-          time_to_live  = 70,
-        })
       end
     end
   end

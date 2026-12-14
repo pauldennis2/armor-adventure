@@ -9,12 +9,13 @@
 local HAS_CASTRA   = script.active_mods["castra-prime"]    ~= nil
 local HAS_MOSHINE  = script.active_mods["Moshine"]         ~= nil
 local HAS_PANGLIA  = script.active_mods["panglia_planet"]  ~= nil
-local HAS_RABBASCA = script.active_mods["planet-rabbasca"] ~= nil
+local HAS_RABBASCA = script.active_mods["planet-rabbasca"] ~= nil and require("features").rabbasca
 
 local aquilo   = require("quests.aquilo")
 local fulgora  = require("quests.fulgora")
 local gleba    = require("quests.gleba")
 local nauvis   = require("quests.nauvis")
+local vulcanus = require("quests.vulcanus")
 local castra   = HAS_CASTRA   and require("quests.castra")   or nil
 local moshine  = HAS_MOSHINE  and require("quests.moshine")  or nil
 local panglia  = HAS_PANGLIA  and require("quests.panglia")  or nil
@@ -223,8 +224,10 @@ end
 
 script.on_event(defines.events.on_entity_died, function(event)
     local name = event.entity.name
-    if name == "harvester" or name == "big-demolisher" then
+    if name == "harvester" then
         gleba.on_entity_died(event)
+    elseif name == "big-demolisher" then
+        vulcanus.on_big_demolisher_died(event.entity)
     elseif name == "pheromone-emitter" then
         nauvis.on_emitter_destroyed(event.entity)
     elseif name == "aquilo-elevator-shaft" then

@@ -1,4 +1,58 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.1
+Date: 2026-12-14
+  Major Features:
+    - The Rabbasca integration (the vault, the Ancient Rabbit's Foote, and the personal warp
+      pylon) is disabled in this release while it is reworked. Saves that have these items lose
+      them.
+  Features:
+    - Big Demolisher Hunt: a big demolisher killed with you nearby leaves remains. Mine them to
+      extract its heart and complete the Big Demolisher Hunt research.
+    - With Vesta installed: the Personal Fusion Roboport, a personal roboport for the Promethium
+      Armor that comes with five fusion construction robots of its own. They live in your
+      inventory and come back if destroyed; outside your inventory they fade away within a minute.
+    - An armor forging station spilled on the ground when its armor is used in a handcraft is now
+      placed as a working building next to the pile, if there is room.
+  Changes:
+    - Demolisher hearts are now harder to farm: splitting a heart yields 1–2 large fragments (was
+      1–3) and 2–4 small fragments (was 2–6), compressing takes 8 small fragments (was 5), and the
+      promethium armor chassis needs 9 large fragments (was 3).
+    - The Pheromone Emitter now summons frenzied biters and spitters, which move 50% faster and
+      attack 67% faster. They appear 16–30 tiles from the emitter (was 8–15) and head straight
+      for it, fighting anything that shoots at them on the way.
+    - The Pheromone Emitter's tooltip no longer shows beacon information (modules and
+      distribution strength). An emitter that is charging when the game is updated is removed.
+    - The neural override dart is renamed Neural Override 'Hamelin' Dart. It can now only be fired
+      from the player's rocket launcher, not rocket turrets. Like capture robot rockets, the
+      launcher won't auto-target an enemy that already has a dart on the way.
+    - Mind-controlled pentapods move 50% faster, so they keep up with you more easily.
+    - The harvester now accepts any module, including other mods' module types such as Bob's god
+      modules, and receives effects from beacons.
+    - Magnetic data agitation research now also needs datacells with equation.data and
+      solved_equation.data.
+    - A train carrying an agitated magnetized data core on Moshine now gives occasional hints
+      about what it needs, and the core, the motion data, and the research have new descriptions.
+    - The SIMULAC Commander is easier. Its cannon shells now fly straight instead of following you,
+      so you can sidestep them; they fire once a second (was twice) for 1,000 damage (was 2,000).
+      Its laser now reaches 15 tiles (was 22) and deals 150 damage per second (was 600). It has
+      120,000 health (was 200,000) and regenerates 150 health per second (was 400).
+    - New message at 20 SIMULAC awakening points, and the commander's arrival message now reads
+      "Destroy it to claim its technology."
+    - The Gigantoid Spitter remains no longer drop an iron plate when mined.
+    - The personal combat roboports no longer use power, and their tooltips no longer show
+      meaningless roboport stats (robot limit 0, construction area 0×0). Combat roboports already
+      equipped in an existing save may be removed from the armor on load; put them back in.
+    - With custom textures turned off, the armor forging station is tinted purple again.
+  Bugfixes:
+    - Fixed the armor forging station appearing as a giant building when lying on the ground.
+    - With Tenebris Prime, an armor forging station taken out of an armor grid no longer turns
+      into a bioluminescent armor forging station.
+    - With Tenebris Prime and custom textures turned off, the bioluminescent armor forging station
+      and harvester now use the lightweight graphics too.
+    - With custom textures turned off, the harvester's fallback graphic now fills its 5×5 footprint.
+    - Removed debug messages that printed the SIMULAC awakening points on Castra.
+    - Removed a debug speed readout that floated over every train stop on Moshine.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.0
 Date: 2026-12-13
   Major Features:
