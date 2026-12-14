@@ -1,24 +1,39 @@
 # Coding Patterns
 
-## Quest Module Structure
-
-Quest logic lives in `quests/` and is split by planet:
+## Module Structure
 
 ```
+control.lua     — hub: storage init + one registration per shared event, dispatching to modules
+lib/
+  armor.lua       — worn-armor helpers (worn_grid, find_equipment, find_player_for_grid, has_tech)
+  exploration.lua — exploration mode: COVERED_TECHS and the reveal logic
+equipment/
+  rules.lua            — uniqueness groups, quality gate, AFS research gate, Promethium-only hint
+  personal_beacon.lua  — personal beacon / biobeacon
+  pocket_dimension.lua — pocket dimension
+  time_stopper.lua     — personal time stopper
+  warp_pylon.lua       — personal warp pylon (Rabbasca)
+  combat.lua           — regenerative plating, Bottled Fairy, combat roboports
+  forging_station.lua  — AFS crafting bonus, spilled AFS placement
+  mk2_perks.lua        — armor perks: running-speed penalty, spark trail, personal fridge
+  fusion_roboport.lua  — personal fusion roboport (Vesta)
 quests/
-  quests.lua    — dispatcher: owns all event registrations, manages tick-59 lifecycle
-  castra.lua    — SIMULAC Commander quest
-  gleba.lua     — Harvester, mind control, tesla turret, demolisher heart
-  fulgora.lua   — Massive Lightning Collector
+  quests.lua    — dispatcher: quest event registrations, tick-59 handler, hooks for control.lua
+  <planet>.lua  — one module per planet quest (aquilo, castra, fulgora, gleba, ...)
 ```
 
-`control.lua` owns all equipment/armor behavior and requires `quests.quests` once at the top.
+Feature modules export functions; they don't register events that other features also
+use. `control.lua` registers those once and calls into each module.
 
 ---
 
 ## Surface-Driven Tick Registration
 
 Planet quest work runs on `on_nth_tick(59)`. This handler is **registered and deregistered dynamically** rather than running a surface check inside a permanent handler.
+
+> **Current state:** the dynamic registration below was replaced by an always-on handler
+> (every quest module's `on_tick_59()` runs and early-returns when idle), because
+> surface-change events can be suppressed by other mods. See the comment in `quests/quests.lua`.
 
 **Why 59?** It's a dedicated slot used only by planet quests. `on_nth_tick(60)` belongs to `control.lua` (time stopper, personal fridge, warp pylon). Using different N values avoids Factorio's last-registration-wins overwrite.
 
@@ -58,15 +73,19 @@ Each event type can only have **one handler per mod**. A second `script.on_event
 Current ownership:
 | Handler | Owner |
 |---|---|
-| `on_nth_tick(1)` | `quests.lua` (lightning funnel drain) |
+| `on_nth_tick(1)` | `quests.lua` (lightning funnel drain, Castra SMF) |
+| `on_nth_tick(3)` | `quests.lua` (Moshine train detection) |
+| `on_nth_tick(4)` | `control.lua` → `mk2_perks` (spark trail) |
+| `on_nth_tick(10)` | `control.lua` → `combat` (fairy invulnerability) |
 | `on_nth_tick(20)` | `quests.lua` (Castra laser attack, funnel charge panel, Gleba follow) |
-| `on_nth_tick(30)` | `control.lua` (combat roboport) |
-| `on_nth_tick(59)` | `quests.lua` (dynamic — planet quest) |
-| `on_nth_tick(60)` | `control.lua` (time stopper, fridge, warp pylon) |
+| `on_nth_tick(30)` | `control.lua` → `combat` (combat roboports) |
+| `on_nth_tick(59)` | `quests.lua` (planet quests, Tenebris lights) |
+| `on_nth_tick(60)` | `control.lua` → time stopper, fridge, warp pylon, fusion roboport, `quests.on_tick_60` (Rabbasca) |
 | `on_nth_tick(3600)` | `quests.lua` (Castra meter drain) |
-| `on_entity_died` | `quests.lua` |
+| built / mined / `on_entity_died` | `quests.lua` |
 | `on_script_trigger_effect` | `quests.lua` |
-| `on_player_changed_surface` | `quests.lua` |
+| `on_pre_player_died` | `equipment/fusion_roboport.lua` |
+| GUI events, `on_chunk_generated`, `on_player_changed_surface` | `control.lua`, which calls the `quests.lua` hooks |
 | All others | `control.lua` |
 
 When adding a new event registration, check this table first.

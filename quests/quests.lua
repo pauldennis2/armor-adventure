@@ -55,13 +55,64 @@ function M.refresh()
     refresh()
 end
 
--- Massive Lightning Funnel GUI hooks (on_gui_opened/closed are owned by control.lua).
-function M.on_funnel_opened(player, funnel)
-    fulgora.on_opened(player, funnel)
+-- ─── Hooks called from control.lua (which owns these events) ─────────────────
+
+-- Entity GUI opened. Returns true if a quest module handled it.
+function M.on_gui_opened(player, entity)
+    if entity.name == "massive-lightning-collector" then
+        fulgora.on_opened(player, entity)
+        return true
+    end
+    if aquilo.on_gui_opened(player, entity) then return true end
+    return rabbasca ~= nil and rabbasca.on_gui_opened(player, entity)
 end
 
-function M.on_funnel_closed(player, crafter)
-    fulgora.on_gui_closed(player, crafter)
+function M.on_gui_click(player, element_name)
+    aquilo.on_gui_click(player, element_name)
+    if rabbasca then rabbasca.on_gui_click(player, element_name) end
+end
+
+function M.on_gui_closed(event)
+    local element = event.element
+    if element then
+        -- Our one-button frames: destroy on E/Esc.
+        local n = element.name
+        if aquilo.GUI_FRAMES[n] or (rabbasca and rabbasca.GUI_FRAMES[n]) then
+            if element.valid then element.destroy() end
+        end
+        return
+    end
+    if event.gui_type ~= defines.gui_type.entity or not event.entity then return end
+    local entity = event.entity
+    if not entity.valid then return end
+    local player = game.get_player(event.player_index)
+    if entity.name == "massive-lightning-funnel-crafter" then
+        fulgora.on_gui_closed(player, entity)
+    else
+        aquilo.on_entity_gui_closed(player, entity)
+    end
+end
+
+function M.on_configuration_changed()
+    -- Migrate puzzle state and initial signals for existing depot surfaces.
+    if game.surfaces["aquilo-fulgoran-depot"] then
+        aquilo.migrate_depot_puzzles()
+    end
+end
+
+function M.on_player_changed_surface(player)
+    if player.surface.name == "aquilo-fulgoran-depot" then
+        aquilo.rebuild_depot_renders()
+    end
+end
+
+-- Vault shield drain for players inside the Rabbasca tunnel surface.
+function M.on_tick_60()
+    if rabbasca then rabbasca.on_tick_60() end
+end
+
+function M.on_chunk_generated(event)
+    if rabbasca then rabbasca.on_chunk_generated(event) end
 end
 
 -- Clicks on a Massive Lightning Funnel. Lightning attractors have no GUI, so no
@@ -101,7 +152,7 @@ script.on_nth_tick(20, function()
     fulgora.on_tick_gui()
     if castra then castra.on_tick_laser() end
 end)
--- on_nth_tick(60) is owned by control.lua; nauvis charging is dispatched via M.on_tick_60().
+-- on_nth_tick(60) is owned by control.lua, which calls M.on_tick_60().
 if castra then
     script.on_nth_tick(3600, function() castra.on_tick_3600() end)
 end

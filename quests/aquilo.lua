@@ -589,4 +589,90 @@ function aquilo.on_tick_59()
     end
 end
 
+-- ─── GUIs: elevator, depot ascent, cryovault ─────────────────────────────────
+
+-- A one-button frame. Opening it as player.opened makes E/Esc close it (on_gui_closed).
+local function open_button_gui(player, frame_name, title, button_name, button_caption)
+    if player.gui.screen[frame_name] then return end
+    local frame = player.gui.screen.add{
+        type      = "frame",
+        name      = frame_name,
+        caption   = title,
+        direction = "vertical",
+    }
+    frame.auto_center = true
+    frame.add{
+        type    = "button",
+        name    = button_name,
+        caption = button_caption,
+        style   = "confirm_button",
+    }
+    player.opened = frame
+end
+
+local function close_gui(player, frame_name)
+    local frame = player.gui.screen[frame_name]
+    if frame and frame.valid then frame.destroy() end
+end
+
+aquilo.GUI_FRAMES = {["aquilo-elevator-gui"] = true, ["aquilo-depot-gui"] = true}
+
+-- Swaps the entity GUI of our Aquilo entities for custom ones. Returns true if handled.
+function aquilo.on_gui_opened(player, entity)
+    local name = entity.name
+    if name == "cryovault-chest" then
+        if not (storage.aquilo_depot and storage.aquilo_depot.vault_unlocked) then
+            player.opened = nil
+            player.print({"armor-adventure.cryovault-locked"})
+        end
+    elseif name == "aquilo-elevator-complete" then
+        player.opened = nil
+        open_button_gui(player, "aquilo-elevator-gui", {"armor-adventure.elevator-gui-title"},
+            "aquilo-elevator-descend", {"armor-adventure.elevator-descend"})
+    elseif name == "aquilo-depot-ascent" then
+        player.opened = nil
+        open_button_gui(player, "aquilo-depot-gui", {"armor-adventure.depot-gui-title"},
+            "aquilo-depot-ascend", {"armor-adventure.depot-ascend"})
+    else
+        return false
+    end
+    return true
+end
+
+function aquilo.on_gui_click(player, element_name)
+    if element_name == "aquilo-elevator-descend" then
+        close_gui(player, "aquilo-elevator-gui")
+        aquilo.descend_to_depot(player)
+    elseif element_name == "aquilo-depot-ascend" then
+        close_gui(player, "aquilo-depot-gui")
+        aquilo.ascend_from_depot(player)
+    end
+end
+
+-- Closing a depot combinator checks its puzzle; closing the card reader with an access
+-- card in it trades the card for the Cryo Core.
+function aquilo.on_entity_gui_closed(player, entity)
+    if entity.name == "constant-combinator" and entity.surface.name == "aquilo-fulgoran-depot" then
+        aquilo.check_combinator_puzzle(entity)
+    elseif entity.name == "vault-card-reader" then
+        local inv = entity.get_inventory(defines.inventory.chest)
+        if not inv then return end
+        for i = 1, #inv do
+            local stack = inv[i]
+            if stack.valid_for_read and stack.name == "cryovault-access-card" then
+                local quality_name = stack.quality.name
+                stack.clear()
+                if player and player.valid then
+                    player.insert({name = "cryo-core", count = 1, quality = quality_name})
+                    player.print("[color=cyan]Cryovault access card accepted. Cryo Core extracted.[/color]")
+                    local tech = player.force.technologies["cryo-core-acquired"]
+                    if tech and not tech.researched then
+                        tech.researched = true
+                    end
+                end
+            end
+        end
+    end
+end
+
 return aquilo

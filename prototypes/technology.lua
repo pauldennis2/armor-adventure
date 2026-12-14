@@ -117,16 +117,23 @@ data:extend({
 data:extend({
   {
     type = "technology",
-    name = "regenerative-armor",
+    name = "regenerative-plating",
     icon = "__armor-adventure__/graphics/icons/regenerative-plating.png",
     icon_size = 64,
-    hidden = true,
-    enabled = false,
-    visible_when_disabled = false,
     prerequisites = {"forge-promethium-armor"},
     unit = {
-      count = 10,
-      ingredients = {{"metallurgic-science-pack", 1}},
+      count = 10000,
+      ingredients = {
+        {"automation-science-pack",   1},
+        {"logistic-science-pack",     1},
+        {"military-science-pack",     1},
+        {"chemical-science-pack",     1},
+        {"production-science-pack",   1},
+        {"utility-science-pack",      1},
+        {"space-science-pack",        1},
+        {"agricultural-science-pack", 1},
+        {"metallurgic-science-pack",  1},
+      },
       time = 60,
     },
     effects = {

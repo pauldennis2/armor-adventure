@@ -117,8 +117,9 @@ data:extend({
     energy_required = 10,
     categories      = {"armor-forging"},
     ingredients = {
-      {type = "item", name = "energy-shield-equipment", amount = 1},
-      {type = "item", name = "steel-plate", amount = 10},
+      {type = "item", name = "energy-shield-mk2-equipment", amount = 2},
+      {type = "item", name = "nauvis-armor-piece", amount = 1},  -- Ablative Chitocarbon Shell
+      {type = "item", name = "bioflux", amount = 50},
     },
     results = {{type = "item", name = "regenerative-plating", amount = 1}},
   },

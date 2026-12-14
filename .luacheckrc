@@ -31,7 +31,8 @@ local control = {
   read_globals = {"script", "rendering", "prototypes", "remote", "commands"},
 }
 files["control.lua"]         = control
-files["fusion_roboport.lua"] = control
 files["features.lua"]        = control
+files["equipment/"]          = control
+files["lib/"]                = control
 files["quests/"]             = control
 files["migrations/"]         = control

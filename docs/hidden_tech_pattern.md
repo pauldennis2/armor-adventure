@@ -35,7 +35,7 @@ Key properties of the shadow:
 
 ---
 
-## Runtime Stage: Reveal Logic (`control.lua`)
+## Runtime Stage: Reveal Logic (`lib/exploration.lua`)
 
 `COVERED_TECHS` is a `{shadow_name → real_name}` lookup table built at load time:
 
@@ -47,7 +47,7 @@ local COVERED_TECHS = {
 }
 ```
 
-`reveal_all_exploration_techs(force)` iterates the table and enables the real tech whenever all prerequisites are researched:
+`exploration.reveal(force)` iterates the table and enables the real tech whenever all prerequisites are researched:
 
 ```lua
 for shadow_name, real_name in pairs(COVERED_TECHS) do
@@ -58,7 +58,7 @@ for shadow_name, real_name in pairs(COVERED_TECHS) do
     for _, prereq_tech in pairs(real.prerequisites) do
       if not prereq_tech.researched then all_done = false; break end
     end
-    if all_done then
+    if all_done or real.researched then
       real.enabled   = true
       shadow.enabled = false
     end
@@ -91,7 +91,7 @@ Techs using triggers currently: `big-demolisher-hunt`, `nauvis-defense-complete`
 
 1. **`technology.lua`** — add the tech name to the `to_cover` list (inside the `if settings.startup[...]` block at the bottom). Wrap in `if mods["mod-name"]` if it's companion-mod-conditional.
 
-2. **`control.lua`** — add `["<tech>-covered"] = "<tech>"` to `COVERED_TECHS`. Match the same mod guard.
+2. **`lib/exploration.lua`** — add `["<tech>-covered"] = "<tech>"` to `COVERED_TECHS`. Match the same mod guard.
 
 That's it. The shadow tech is generated automatically from the `to_cover` list; no need to write it by hand.
 
@@ -113,7 +113,6 @@ That's it. The shadow tech is generated automatically from the `to_cover` list; 
 | `aquilo-scanning-complete` | — |
 | `cryo-core-acquired` | — |
 | `forge-promethium-armor` | — |
-| `regenerative-armor` | — |
 | `personal-tesla-turret` | `Moshine` |
 | `time-fracking` | `panglia_planet` |
 | `personal-time-stopper` | `panglia_planet` |

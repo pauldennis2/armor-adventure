@@ -1,0 +1,214 @@
+-- Rules for what may go into an armor grid: one per uniqueness group, the quality gate
+-- (equipment no better than the armor), the AFS research gate, and the hint shown when
+-- Promethium-only equipment is held over a grid that can't take it.
+
+local armor = require("lib.armor")
+
+local M = {}
+
+local QUALITY_GATE_ENABLED = settings.startup["armor-adventure-quality-gate"].value
+local HAS_RABBASCA = script.active_mods["planet-rabbasca"] ~= nil and require("features").rabbasca
+
+local AFS_EQUIP                 = "armor-forging-station-equipment"
+local PERSONAL_BEACON_EQUIP     = "personal-beacon-equipment"
+local PERSONAL_WARP_PYLON_EQUIP = "personal-warp-pylon-equipment"
+
+-- Maps equipment name to a uniqueness group. Only one item per group may be equipped.
+local UNIQUE_EQUIPMENT = {
+  ["regenerative-plating"]                = "regenerative-plating",
+  ["personal-combat-roboport"]            = "combat-roboport",
+  ["personal-combat-roboport-distractor"] = "combat-roboport",
+  ["personal-combat-roboport-destroyer"]  = "combat-roboport",
+  [PERSONAL_BEACON_EQUIP]                 = PERSONAL_BEACON_EQUIP,
+  ["personal-biobeacon-equipment"]        = PERSONAL_BEACON_EQUIP,  -- Tenebris Prime only
+  ["shadow-goggles-equipment"]            = "vision",               -- Tenebris Prime only
+  ["night-vision-equipment"]              = "vision",
+  ["night-vision-equipment-disabled"]     = "vision",  -- another mod's toggled-off night vision
+  ["pocket-dimension-generator"]          = "pocket-dimension-generator",
+  ["personal-tesla-turret"]               = "personal-tesla-turret",
+  ["personal-time-stopper"]               = "personal-time-stopper",
+  ["quantum-coil-equipment"]              = "quantum-coil",
+  [AFS_EQUIP]                             = AFS_EQUIP,
+  ["bottled-fairy-equipment"]             = "bottled-fairy",
+  ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
+}
+if HAS_RABBASCA then
+  UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
+end
+
+-- Display name used in the rejection message, keyed by group.
+local UNIQUE_GROUP_LABEL = {
+  ["regenerative-plating"]        = {"item-name.regenerative-plating"},
+  ["combat-roboport"]             = {"armor-adventure.group-combat-roboport"},
+  [PERSONAL_BEACON_EQUIP]         = {"armor-adventure.group-personal-beacon"},
+  ["vision"]                      = {"armor-adventure.group-vision"},
+  ["pocket-dimension-generator"]  = {"item-name.pocket-dimension-generator"},
+  ["personal-tesla-turret"]       = {"item-name.personal-tesla-turret"},
+  ["personal-time-stopper"]       = {"item-name.personal-time-stopper"},
+  ["personal-warp-pylon"]         = {"item-name." .. PERSONAL_WARP_PYLON_EQUIP},
+  ["quantum-coil"]                = {"item-name.quantum-coil"},
+  [AFS_EQUIP]                     = {"item-name.armor-forging-station"},
+  ["bottled-fairy"]               = {"item-name.bottled-fairy"},
+  ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
+}
+
+-- Equipment that is only in a uniqueness group (to keep it out alongside ours), not ours:
+-- the equipment quality gate doesn't apply to it.
+local QUALITY_GATE_EXEMPT = {
+  ["night-vision-equipment"]          = true,
+  ["night-vision-equipment-disabled"] = true,
+}
+local function quality_gated(eq_name)
+  return UNIQUE_EQUIPMENT[eq_name] ~= nil and not QUALITY_GATE_EXEMPT[eq_name]
+end
+
+-- Take the just-inserted equipment back out and hand it to the player.
+local function reject(event, grid, player, message)
+  local quality = event.equipment.quality
+  local taken   = grid.take({equipment = event.equipment})
+  if player and taken then
+    player.insert({name = taken.name, count = 1, quality = quality.name})
+    player.print(message)
+  end
+end
+
+-- Returns true if the inserted equipment broke a rule and was taken back out.
+function M.check_inserted(event)
+  local eq_name = event.equipment.name
+  local grid    = event.grid or event.equipment.grid
+
+  -- Tech gate: the AFS requires packable-forge research before it can be equipped.
+  if eq_name == AFS_EQUIP then
+    local player = armor.find_player_for_grid(grid)
+    local tech   = player and player.force.technologies["packable-forge"]
+    if not (tech and tech.researched) then
+      reject(event, grid, player, {"armor-adventure.acs-pack-locked"})
+      return true
+    end
+  end
+
+  -- Uniqueness group
+  local group = UNIQUE_EQUIPMENT[eq_name]
+  if group then
+    local count = 0
+    for _, eq in pairs(grid.equipment) do
+      if UNIQUE_EQUIPMENT[eq.name] == group then count = count + 1 end
+    end
+    if count > 1 then
+      reject(event, grid, armor.find_player_for_grid(grid),
+        {"armor-adventure.unique-equipment-limit", UNIQUE_GROUP_LABEL[group]})
+      return true
+    end
+  end
+
+  -- Quality gate: our equipment's quality cannot exceed the armor's.
+  if QUALITY_GATE_ENABLED and quality_gated(eq_name) then
+    local player = armor.find_player_for_grid(grid)
+    if player and player.character then
+      local armor_inv = player.character.get_inventory(defines.inventory.character_armor)
+      local armor_stack = armor_inv and armor_inv[1]
+      if armor_stack and armor_stack.valid_for_read and event.equipment.quality.level > armor_stack.quality.level then
+        reject(event, grid, player, {"armor-adventure.quality-gate-rejection", {"equipment-name." .. eq_name}})
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- Re-check every player's worn armor against the quality gate (e.g. after the setting or
+-- the mod set changed).
+function M.enforce_quality_gates_all_players()
+  if not QUALITY_GATE_ENABLED then return end
+  for _, player in pairs(game.players) do
+    if not (player.character and player.character.valid) then goto continue end
+    local armor_inv = player.character.get_inventory(defines.inventory.character_armor)
+    if not armor_inv then goto continue end
+    local armor_stack = armor_inv[1]
+    if not (armor_stack and armor_stack.valid_for_read) then goto continue end
+    local armor_level = armor_stack.quality.level
+    local grid = armor_stack.grid
+    if not grid then goto continue end
+    local to_remove = {}
+    for _, eq in pairs(grid.equipment) do
+      if quality_gated(eq.name) and eq.quality.level > armor_level then
+        to_remove[#to_remove + 1] = {name = eq.name, quality = eq.quality.name, eq = eq}
+      end
+    end
+    for _, entry in ipairs(to_remove) do
+      if entry.eq.valid then
+        grid.take({equipment = entry.eq})
+        player.insert({name = entry.name, count = 1, quality = entry.quality})
+      end
+    end
+    ::continue::
+  end
+end
+
+-- Promethium-only equipment hint. Grids that don't accept the armor-adventure-mk2
+-- category (e.g. the regular mech armor) refuse this equipment at the engine level, and
+-- Factorio raises no event for a refused placement. So instead: when a player picks up
+-- Promethium-only equipment while such a grid is on screen, print a (throttled) hint.
+local MK2_EQUIP_CATEGORY   = "armor-adventure-mk2"
+local EQUIP_HINT_COOLDOWN  = 30 * 60   -- ticks between hints per player
+local mk2_only_item_cache  = {}        -- item name -> bool (derived from prototypes; deterministic)
+
+local function is_mk2_only_item(item_name)
+  local cached = mk2_only_item_cache[item_name]
+  if cached ~= nil then return cached end
+  local result = false
+  local item = prototypes.item[item_name]
+  local eq   = item and item.place_as_equipment_result
+  if eq then
+    local has_mk2, has_other = false, false
+    for _, cat in pairs(eq.equipment_categories) do
+      if cat == MK2_EQUIP_CATEGORY then has_mk2 = true else has_other = true end
+    end
+    result = has_mk2 and not has_other
+  end
+  mk2_only_item_cache[item_name] = result
+  return result
+end
+
+-- The equipment grid the player is most likely looking at, if any GUI is open: the grid
+-- of the opened thing (armor item, vehicle, …) when it has one, otherwise the worn
+-- armor's grid (shown alongside the character inventory).
+local function get_visible_grid(player)
+  local gui = player.opened_gui_type
+  if not gui or gui == defines.gui_type.none then return nil end
+  local opened = player.opened
+  if opened then
+    local ok, grid = pcall(function() return opened.grid end)
+    if ok and grid then return grid end
+  end
+  return armor.worn_grid(player)
+end
+
+local function grid_accepts_mk2(grid)
+  for _, cat in pairs(grid.prototype.equipment_categories) do
+    if cat == MK2_EQUIP_CATEGORY then return true end
+  end
+  return false
+end
+
+function M.on_cursor_stack_changed(event)
+  local player = game.get_player(event.player_index)
+  if not player then return end
+  local stack = player.cursor_stack
+  if not (stack and stack.valid_for_read and is_mk2_only_item(stack.name)) then return end
+  local grid = get_visible_grid(player)
+  -- TEMP DIAGNOSTIC (remove once the hint is confirmed working in-game): log-file only.
+  local gui_name = "?"
+  for k, v in pairs(defines.gui_type) do if v == player.opened_gui_type then gui_name = k end end
+  log("[aa-debug] equip hint: item=" .. stack.name .. " gui=" .. gui_name
+      .. " grid=" .. (grid and serpent.line(grid.prototype.equipment_categories) or "nil"))
+  if not grid or grid_accepts_mk2(grid) then return end
+  storage.equip_hint_tick = storage.equip_hint_tick or {}
+  local last = storage.equip_hint_tick[player.index]
+  if last and game.tick - last < EQUIP_HINT_COOLDOWN then return end
+  storage.equip_hint_tick[player.index] = game.tick
+  player.print({"armor-adventure.promethium-only-equipment", "[item=" .. stack.name .. "]", stack.prototype.localised_name})
+end
+
+return M

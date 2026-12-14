@@ -71,9 +71,12 @@ for _, tier in ipairs(PERSONAL_BEACON_TIERS) do
   pb.selection_box                 = {{-0.5, -0.5}, {0.5, 0.5}}
   pb.supply_area_distance          = 4
   pb.is_military_target            = false
-  pb.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable"}
+  -- Not selectable and no module icons: in the world it is invisible. Modules go in by
+  -- right-clicking the equipment in the armor grid (equipment/personal_beacon.lua opens it).
+  pb.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-repairable",
+              "not-selectable-in-game"}
   pb.energy_source                 = {type = "void"}
-  pb.graphics_set                  = {module_icons_suppressed = false}
+  pb.graphics_set                  = {module_icons_suppressed = true}
   pb.radius_visualisation_picture  = nil
   data:extend({pb})
 end

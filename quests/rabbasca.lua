@@ -568,4 +568,38 @@ function rabbasca.on_chunk_generated(event)
   end
 end
 
+-- ─── GUI: tunnel exit ────────────────────────────────────────────────────────
+
+rabbasca.GUI_FRAMES = {["vault-exit-gui"] = true}
+
+-- The tunnel exit shows a one-button "ascend" frame instead of its entity GUI.
+-- Returns true if handled.
+function rabbasca.on_gui_opened(player, entity)
+  if entity.name ~= "vault-tunnel-exit" then return false end
+  player.opened = nil
+  if player.gui.screen["vault-exit-gui"] then return true end
+  local frame = player.gui.screen.add{
+    type      = "frame",
+    name      = "vault-exit-gui",
+    caption   = {"armor-adventure.vault-exit-gui-title"},
+    direction = "vertical",
+  }
+  frame.auto_center = true
+  frame.add{
+    type    = "button",
+    name    = "vault-exit-ascend",
+    caption = {"armor-adventure.vault-exit-ascend"},
+    style   = "confirm_button",
+  }
+  player.opened = frame
+  return true
+end
+
+function rabbasca.on_gui_click(player, element_name)
+  if element_name ~= "vault-exit-ascend" then return end
+  local frame = player.gui.screen["vault-exit-gui"]
+  if frame and frame.valid then frame.destroy() end
+  rabbasca.exit_tunnel(player)
+end
+
 return rabbasca

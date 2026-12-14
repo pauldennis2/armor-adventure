@@ -1,0 +1,336 @@
+-- Pocket Dimension: a private room surface per player, entered and left with the Pocket
+-- Dimension Generator equipped. Its usable area grows with the generator's quality.
+
+local armor = require("lib.armor")
+
+local M = {}
+
+local PD_HALF   = 32  -- interior half-width; playable area is 64×64 tiles
+local PDG_EQUIP = "pocket-dimension-generator"
+local PD_CHEST  = "pocket-dimension-chest"
+-- Ordered uncommon→legendary. Positions form a 20×20 square around the centre.
+local PD_CHEST_TIERS = {
+  {pos = {-10, -10}, quality = "uncommon"},
+  {pos = { 10, -10}, quality = "rare"},
+  {pos = {-10,  10}, quality = "epic"},
+  {pos = { 10,  10}, quality = "legendary"},
+}
+
+-- Maps PDG quality level to interior half-width in tiles.
+-- quality.level is 0-indexed: normal=0, uncommon=1, rare=2, epic=3, legendary=4.
+-- Normal→22×22, Uncommon→32×32, Rare→40×40, Epic→50×50, Legendary→64×64.
+local QUALITY_HALVES = {[0]=11, 16, 20, 25, 32}
+local function quality_to_half(q_level)
+  return QUALITY_HALVES[q_level] or 32
+end
+-- Pocket dimension tiles (prototypes/tiles.lua). The void shows a starfield but
+-- collides like out-of-map: nothing can be walked on, built on, or tiled over it.
+local PD_FLOOR  = "pocket-dimension-floor"
+local PD_VOID   = "pocket-dimension-void"
+local PD_MARKER = "tutorial-grid"
+-- Tiles that count as "not floor" inside the area: void, old out-of-map walls,
+-- stale exit markers, and the lab floor used before 0.2.2.
+local PD_REPLACEABLE = {[PD_VOID] = true, ["out-of-map"] = true, [PD_MARKER] = true, ["lab-dark-2"] = true}
+
+-- The room's full footprint, outer walls included. Everything outside it is void.
+local function in_room_footprint(x, y)
+  return x >= -(PD_HALF + 2) and x <= PD_HALF + 1 and y >= -(PD_HALF + 1) and y <= PD_HALF
+end
+
+-- Turn every tile in `area` that lies outside the room footprint into void.
+local function void_outside_room(surface, area)
+  local tiles = {}
+  for _, tile in pairs(surface.find_tiles_filtered{area = area, name = PD_VOID, invert = true}) do
+    local p = tile.position
+    if not in_room_footprint(p.x, p.y) then
+      tiles[#tiles + 1] = {name = PD_VOID, position = p}
+    end
+  end
+  if #tiles > 0 then surface.set_tiles(tiles) end
+end
+
+-- Void every already-generated chunk outside the room. Runs once per surface;
+-- chunks generated later are handled by on_chunk_generated.
+local function fill_pocket_void(surface)
+  storage.pocket_void_filled = storage.pocket_void_filled or {}
+  if storage.pocket_void_filled[surface.index] then return end
+  for chunk in surface.get_chunks() do
+    if surface.is_chunk_generated(chunk) then void_outside_room(surface, chunk.area) end
+  end
+  storage.pocket_void_filled[surface.index] = true
+end
+
+-- Update the pocket dimension's usable area for the current PDG quality.
+-- Every tile outside the current area becomes void, so nothing can be built,
+-- reached or walked on there. Inside, only void/old/marker tiles become floor;
+-- any floor the player placed is left alone.
+-- Shrinking the area (entering with a lower-quality PDG) destroys whatever stands
+-- outside the new boundary: accepted, since players should only ever upgrade.
+-- A 2-tile gap in the south boundary at x = -1..0 is the walk-out exit.
+local function apply_pocket_area(surface, q_level)
+  local H  = PD_HALF
+  local HQ = quality_to_half(q_level)
+  local tiles = {}
+  for x = -(H + 2), H + 1 do
+    for y = -(H + 1), H do
+      local want
+      local inside    = x >= -HQ and x < HQ and y >= -HQ and y < HQ
+      local is_gap    = (x == -1 or x == 0) and y == HQ
+      local is_marker = (x == -1 or x == 0) and y == HQ - 1
+      local current   = surface.get_tile(x, y).name
+      if is_marker then
+        want = PD_MARKER
+      elseif inside or is_gap then
+        if PD_REPLACEABLE[current] then want = PD_FLOOR end
+      else
+        want = PD_VOID
+      end
+      if want and want ~= current then
+        tiles[#tiles + 1] = {name = want, position = {x, y}}
+      end
+    end
+  end
+  if #tiles > 0 then surface.set_tiles(tiles) end
+  fill_pocket_void(surface)
+  return HQ
+end
+
+-- Reads the character's armor, not the player's: in remote view, player.get_inventory
+-- returns the remote controller's (empty) inventories.
+local function find_pocket_generator(player)
+  local character = player.character
+  if not character then return nil end
+  local armor_inv = character.get_inventory(defines.inventory.character_armor)
+  if not armor_inv then return nil end
+  local worn = armor_inv[1]
+  if not worn or not worn.valid_for_read then return nil end
+  local grid = worn.grid
+  if not grid then return nil end
+  for _, eq in pairs(grid.equipment) do
+    if eq.name == PDG_EQUIP then return eq end
+  end
+  return nil
+end
+
+local function has_pocket_generator(player)
+  return find_pocket_generator(player) ~= nil
+end
+
+local function get_pdg_quality_level(player)
+  local eq = find_pocket_generator(player)
+  return eq and eq.quality.level or 0
+end
+
+local function pocket_surface_name(player)
+  return "pocket-dimension-" .. player.index
+end
+
+-- Physical surface, so the check holds while the player is in remote view.
+local function is_in_pocket_dimension(player)
+  return player.physical_surface.name == pocket_surface_name(player)
+end
+
+local function is_pocket_dim_surface(surface)
+  return surface.name:match("^pocket%-dimension%-%d+$") ~= nil
+end
+
+local function setup_pocket_surface(surface)
+  local H = PD_HALF
+
+  -- set_tiles only works on already-generated chunks. Force-generate the
+  -- 4×4 chunk area that covers our ±(H+2) tile boundary before writing tiles.
+  surface.request_to_generate_chunks({0, 0}, 3)
+  surface.force_generate_chunk_requests()
+
+  local tiles = {}
+
+  -- Full interior: floor for all 64×64 tiles (one-time init on new surfaces).
+  -- apply_pocket_area then turns everything outside the current quality's area into
+  -- void on each entry.
+  for x = -H, H - 1 do
+    for y = -H, H - 1 do
+      tiles[#tiles + 1] = {name = PD_FLOOR, position = {x, y}}
+    end
+  end
+
+  -- Permanent outer walls on all four sides.
+  -- South row: permanent exit gap at x = -1 and x = 0
+  for x = -(H + 2), H + 1 do
+    local t = (x == -1 or x == 0) and PD_FLOOR or PD_VOID
+    tiles[#tiles + 1] = {name = t, position = {x, H}}
+  end
+  -- North row
+  for x = -(H + 2), H + 1 do
+    tiles[#tiles + 1] = {name = PD_VOID, position = {x, -(H + 1)}}
+  end
+  -- West column
+  for y = -H, H - 1 do
+    tiles[#tiles + 1] = {name = PD_VOID, position = {-(H + 1), y}}
+  end
+  -- East column
+  for y = -H, H - 1 do
+    tiles[#tiles + 1] = {name = PD_VOID, position = {H, y}}
+  end
+
+  surface.set_tiles(tiles)
+
+  -- Four quality-tiered storage chests in a square, ±10 tiles from centre.
+  -- No other containers are permitted (enforced via surface_conditions on pocket-magnitude).
+  for _, tier in ipairs(PD_CHEST_TIERS) do
+    surface.create_entity({name = PD_CHEST, position = tier.pos, quality = tier.quality, force = "player"})
+  end
+end
+
+local function get_or_create_pocket_surface(player)
+  local name = pocket_surface_name(player)
+  local surface = game.surfaces[name]
+  if not surface then
+    surface = game.create_surface(name, {
+      peaceful_mode = true,
+      -- Suppress all resource, decorative, and tile autoplace so the surface
+      -- generates clean rather than inheriting planetary terrain.
+      autoplace_settings = {
+        entity    = {treat_missing_as_default = false, settings = {}},
+        decorative = {treat_missing_as_default = false, settings = {}},
+        tile      = {treat_missing_as_default = false, settings = {}},
+      },
+      cliff_settings = {cliff_elevation_0 = 1024, cliff_elevation_interval = 1024},
+    })
+    setup_pocket_surface(surface)
+  else
+    -- Migrate if chests are missing or are the old normal-quality configuration.
+    local chests = surface.find_entities_filtered({name = PD_CHEST})
+    local needs_migration = #chests ~= 4
+    if not needs_migration then
+      for _, chest in pairs(chests) do
+        if chest.quality.name == "normal" then needs_migration = true break end
+      end
+    end
+    if needs_migration then
+      for _, chest in pairs(chests) do
+        local inv = chest.get_inventory(defines.inventory.chest)
+        if inv then
+          for i = 1, #inv do
+            local stack = inv[i]
+            if stack.valid_for_read then
+              local inserted = player.insert({name = stack.name, count = stack.count, quality = stack.quality.name})
+              if inserted < stack.count then
+                surface.spill_item_stack{position = chest.position, stack = {name = stack.name, count = stack.count - inserted, quality = stack.quality.name}, enable_looted = true}
+              end
+            end
+          end
+        end
+        chest.destroy()
+      end
+      for _, tier in ipairs(PD_CHEST_TIERS) do
+        surface.create_entity({name = PD_CHEST, position = tier.pos, quality = tier.quality, force = "player"})
+      end
+    end
+  end
+  surface.set_property("pocket-magnitude", 1)
+  local pd_roboport_tech = player.force.technologies["pocket-dimension-roboport"]
+  surface.set_property("pocket-construction-access", (pd_roboport_tech and pd_roboport_tech.researched) and 1 or 0)
+  return surface
+end
+
+local function exit_pocket_dimension(player)
+  if not is_in_pocket_dimension(player) then return end
+  if not has_pocket_generator(player) then
+    player.print({"armor-adventure.pocket-dimension-no-generator"})
+    local ret = storage.pocket_dim_return[player.index]
+    player.exit_remote_view()
+    player.teleport({0, (ret and ret.hq or PD_HALF) - 2}, player.physical_surface)
+    return
+  end
+  local ret = storage.pocket_dim_return[player.index]
+  if not ret then return end
+  -- In 2.1 teleport no longer leaves remote view; leave it first so the character moves.
+  player.exit_remote_view()
+  local pd_surface = player.physical_surface
+  local pd_pos     = {x = player.physical_position.x, y = player.physical_position.y}
+  player.teleport(ret.position, ret.surface)
+  pd_surface.create_entity({name = "big-explosion", position = pd_pos})
+  ret.surface.create_entity({name = "big-explosion", position = ret.position})
+  storage.pocket_dim_return[player.index] = nil
+  player.set_shortcut_toggled("pocket-dimension-toggle", false)
+end
+
+local function enter_pocket_dimension(player)
+  if not player.character then return end
+  if not armor.has_tech(player, "pocket-dimension") then
+    player.print({"armor-adventure.pocket-dimension-locked"})
+    return
+  end
+  if not has_pocket_generator(player) then
+    player.print({"armor-adventure.pocket-dimension-no-generator"})
+    return
+  end
+  if is_in_pocket_dimension(player) then return end
+
+  player.exit_remote_view()
+  local q_level      = get_pdg_quality_level(player)
+  local hq           = quality_to_half(q_level)
+  local origin_surface = player.physical_surface
+  local origin_pos     = {x = player.physical_position.x, y = player.physical_position.y}
+  storage.pocket_dim_return[player.index] = {
+    position = {x = origin_pos.x, y = origin_pos.y},
+    surface  = origin_surface,
+    hq       = hq,
+  }
+  local surface  = get_or_create_pocket_surface(player)
+  apply_pocket_area(surface, q_level)
+  local dest_pos = {0, hq - 4}
+  origin_surface.create_entity({name = "big-explosion", position = origin_pos})
+  player.teleport(dest_pos, surface)
+  surface.create_entity({name = "big-explosion", position = dest_pos})
+  player.set_shortcut_toggled("pocket-dimension-toggle", true)
+end
+
+-- Hotkey and shortcut button.
+function M.toggle(player)
+  if is_in_pocket_dimension(player) then
+    exit_pocket_dimension(player)
+  else
+    enter_pocket_dimension(player)
+  end
+end
+
+-- Researching the pocket roboport tech opens existing pocket dimensions to construction.
+function M.on_research_finished(research)
+  if research.name ~= "pocket-dimension-roboport" then return end
+  for _, p in pairs(research.force.players) do
+    local surf = game.surfaces[pocket_surface_name(p)]
+    if surf then surf.set_property("pocket-construction-access", 1) end
+  end
+end
+
+-- Block access to tiered pocket chests whose quality exceeds the player's PDG quality.
+-- Returns true if the entity was a pocket chest.
+function M.on_gui_opened(player, entity)
+  if entity.name ~= PD_CHEST then return false end
+  if get_pdg_quality_level(player) < entity.quality.level then
+    player.opened = nil
+    player.print({"armor-adventure.pocket-dimension-chest-locked"})
+  end
+  return true
+end
+
+-- Pocket dimension exit: walk south through the gap in the south wall.
+function M.on_player_changed_position(player)
+  local pd_ret = storage.pocket_dim_return[player.index]
+  if pd_ret and player.physical_surface.name == pocket_surface_name(player) then
+    local pos = player.physical_position
+    if pos.y >= (pd_ret.hq or PD_HALF) and math.abs(pos.x) < 1.5 then
+      exit_pocket_dimension(player)
+    end
+  end
+end
+
+-- Returns true if the chunk belongs to a pocket dimension (and was handled).
+function M.on_chunk_generated(event)
+  if not is_pocket_dim_surface(event.surface) then return false end
+  void_outside_room(event.surface, event.area)
+  return true
+end
+
+return M

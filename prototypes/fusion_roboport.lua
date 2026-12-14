@@ -4,11 +4,12 @@
 -- Design (second pass, 2026-12-14):
 --   * The equipment is a real personal roboport, so its bots use the player's inventory
 --     for building and deconstructing, and its network follows the character natively.
---   * Equipping it puts 5 of our bots in the player's main inventory; unequipping removes
---     them and destroys any that are out.
+--   * While there is construction work in the player's roboport area, 5 of our bots are
+--     put in the player's main inventory; once the work is done and they are back, they
+--     are taken away again. Unequipping removes them and destroys any that are out.
 --   * Our bot item spoils into nothing after BOT_SPOIL_TICKS. The script keeps resetting
 --     that timer while the bots are in the player's main inventory, so they never spoil
---     there; anywhere else (a chest, a base roboport, a car) they vanish within a minute.
+--     there; anywhere else (a chest, a base roboport, a car) they vanish within 30 s.
 --     That is what stops anyone from farming free bots.
 -- First pass of this design. Icons are placeholders.
 
@@ -17,7 +18,7 @@ if not mods["skewer_planet_vesta"] then return end
 local BOT             = "personal-fusion-construction-robot"
 local EQUIP           = "personal-fusion-roboport-equipment"
 local ITEM            = "personal-fusion-roboport"
-local BOT_SPOIL_TICKS = 60 * 60   -- 1 minute outside the player's main inventory
+local BOT_SPOIL_TICKS = 30 * 60   -- 30 s outside the player's main inventory
 
 local vesta_bot_entity = data.raw["construction-robot"]["fusion-construction-robot"]
 local vesta_bot_item   = data.raw["item"]["fusion-construction-robot"]
@@ -45,11 +46,17 @@ bot_item.spoil_to_trigger_result = nil
 
 -- Equipment: the vanilla Mk2 personal roboport, Promethium Armor only, limited to the
 -- five bots it comes with (plus any other personal roboports the player wears).
+-- Fusion bots never run out of energy, so it has no charging ports. It has no
+-- construction area of its own either: the bots work in the area of the player's other
+-- personal roboports (a character's network covers the union of its roboports' areas).
 local equip = table.deepcopy(vanilla_equip)
-equip.name        = EQUIP
-equip.take_result = ITEM
-equip.categories  = {"armor-adventure-mk2"}
-equip.robot_limit = 5
+equip.name                   = EQUIP
+equip.take_result            = ITEM
+equip.categories             = {"armor-adventure-mk2"}
+equip.robot_limit            = 5
+equip.construction_radius    = 0
+equip.charging_station_count = 0
+equip.charging_offsets       = nil
 
 local item = {
   type                      = "item",
