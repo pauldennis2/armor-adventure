@@ -1,7 +1,7 @@
 -- Tips and tricks: an "Armor Adventure" category (a title entry with indented entries
 -- under it). Text lives in locale [tips-and-tricks-item-name/description].
 --
--- The quest walkthroughs (Gleba, Moshine) spell out a quest, so they only exist when
+-- The quest walkthroughs (one per planet) spell out a quest, so they only exist when
 -- exploration mode is off: with it on, finding out how a quest works is part of the game.
 --
 -- Style for the text:
@@ -49,13 +49,34 @@ data:extend({
   tip("armor-adventure-packing", "d", researched("mech-armor-mk2")),
 })
 
+-- Quest walkthroughs: base planets in the overview's order (e-*), then planet mods
+-- alphabetically (m-*). Each appears once its quest becomes available.
 if not EXPLORATION_MODE then
   data:extend({
-    tip("armor-adventure-gleba-quest", "g-a", researched("armor-adventure-gleba")),
+    tip("armor-adventure-nauvis-quest",   "e-a", researched("armor-adventure-nauvis")),
+    tip("armor-adventure-vulcanus-quest", "e-b", researched("mech-armor-mk2")),
+    tip("armor-adventure-gleba-quest",    "e-c", researched("armor-adventure-gleba")),
+    tip("armor-adventure-fulgora-quest",  "e-d", researched("armor-adventure-fulgora")),
+    tip("armor-adventure-aquilo-quest",   "e-e", researched("armor-adventure-aquilo")),
   })
+  if mods["castra-prime"] then
+    data:extend({
+      tip("armor-adventure-castra-quest", "m-castra", researched("castra-simulac-investigation")),
+    })
+  end
   if mods["Moshine"] then
     data:extend({
-      tip("armor-adventure-moshine-quest", "m-a", researched("magnetic-data-agitation")),
+      tip("armor-adventure-moshine-quest", "m-moshine", researched("magnetic-data-agitation")),
+    })
+  end
+  if mods["panglia_planet"] then
+    data:extend({
+      tip("armor-adventure-panglia-quest", "m-panglia", researched("forge-promethium-armor")),
+    })
+  end
+  if mods["tenebris-prime"] then
+    data:extend({
+      tip("armor-adventure-tenebris-quest", "m-tenebris", researched("shadow-goggles")),
     })
   end
 end
