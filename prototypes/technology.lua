@@ -66,25 +66,6 @@ data:extend({
 data:extend({
   {
     type = "technology",
-    name = "personal-robot-stash",
-    hidden = true,
-    icon = "__base__/graphics/technology/personal-roboport-equipment.png",
-    icon_size = 256,
-    prerequisites = {"forge-promethium-armor"},
-    unit = {
-      count = 10,
-      ingredients = {{"automation-science-pack", 1}, {"promethium-science-pack", 1}},
-      time = 60,
-    },
-    effects = {
-      {type = "unlock-recipe", recipe = "personal-robot-stash"},
-    },
-  },
-})
-
-data:extend({
-  {
-    type = "technology",
     name = "personal-beacon",
     icon = "__base__/graphics/technology/effect-transmission.png",
     icon_size = 256,
@@ -147,6 +128,7 @@ data:extend({
   {
     type = "technology",
     name = "pocket-dimension",
+    hidden = true,  -- WIP: quest not built yet (docs/pocket_dimension_quest.md)
     icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     icon_size = 64,
     prerequisites = {"forge-promethium-armor"},
@@ -157,11 +139,13 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "pocket-dimension-generator"},
+      {type = "unlock-recipe", recipe = "promethium-dust"},
     },
   },
   {
     type = "technology",
     name = "pocket-dimension-roboport",
+    hidden = true,  -- WIP: see pocket-dimension
     icon = "__base__/graphics/technology/construction-robotics.png",
     icon_size = 256,
     prerequisites = {"pocket-dimension"},
@@ -621,7 +605,8 @@ if settings.startup["armor-adventure-exploration-mode"].value then
   end
   if mods["castra-prime"]    then table.insert(to_cover, "castra-simulac-investigation") end
   if mods["castra-prime"]    then table.insert(to_cover, "operation-data-tap") end
-  if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
+  -- personal-fusion-roboport: hidden for 0.5.0 (no quest yet), so no ??? shadow either.
+  -- if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
   if mods["tenebris-prime"]  then table.insert(to_cover, "shadow-gem") end
 
   local shadows = {}

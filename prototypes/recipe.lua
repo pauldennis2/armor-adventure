@@ -82,6 +82,24 @@ data:extend({
     ingredients         = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1}},
     results             = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1, independent_probability = 0.25}},
   },
+  -- Pocket dimension quest: crush a promethium chunk into dust (crusher only).
+  {
+    type                = "recipe",
+    name                = "promethium-dust",
+    hidden              = true,  -- WIP
+    categories          = {"crushing"},
+    subgroup            = "armor-adventure-materials",
+    order               = "z[promethium-dust]",
+    enabled             = false,
+    auto_recycle        = false,
+    allow_productivity  = true,
+    allow_decomposition = false,
+    energy_required     = 2,
+    ingredients = {
+      {type = "item", name = "promethium-asteroid-chunk", amount = 1},
+    },
+    results = {{type = "item", name = "promethium-dust", amount = 5}},
+  },
   -- Recycling: small fragment → itself at 25%.
   {
     type                = "recipe",
@@ -125,19 +143,6 @@ data:extend({
   },
   {
     type            = "recipe",
-    name            = "personal-robot-stash",
-    hidden          = true,
-    enabled         = false,
-    energy_required = 10,
-    categories      = {"armor-forging"},
-    ingredients = {
-      {type = "item", name = "construction-robot", amount = 5},
-      {type = "item", name = "steel-chest",        amount = 1},
-    },
-    results = {{type = "item", name = "personal-robot-stash", amount = 1}},
-  },
-  {
-    type            = "recipe",
     name            = "personal-beacon-equipment",
     enabled         = false,
     energy_required = 10,
@@ -152,6 +157,7 @@ data:extend({
   {
     type            = "recipe",
     name            = "pocket-dimension-generator",
+    hidden          = true,  -- WIP
     enabled         = false,
     energy_required = 10,
     categories      = {"armor-forging"},
@@ -683,8 +689,8 @@ data:extend({{
 do
   local our_recipes = {
     "mech-armor-mk2", "promethium-armor-chassis", "promethium-armor-electronics",
-    "demolisher-heart-split", "demolisher-heart-fragment-compress",
-    "regenerative-plating", "personal-robot-stash", "personal-beacon-equipment",
+    "demolisher-heart-split", "demolisher-heart-fragment-compress", "promethium-dust",
+    "regenerative-plating", "personal-beacon-equipment",
     "pocket-dimension-generator", "armor-forging-station", "bio-interface",
     "pentapod-tissue-samples-from-biomass", "quantum-coil",
     "harvester", "neural-override-dart", "massive-lightning-collector",

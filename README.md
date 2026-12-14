@@ -25,3 +25,10 @@ Good luck!
 Want your planet to have a tie-in to this mod? Send me your suggestions on what the "quest" should look like and/or what the equipment reward would be. I'm looking to have both quest and equipment solid before adding new elements.
 
 Want your planet NOT to be featured? If you're unhappy with how my mod references your mod, let me know, and I will remove the integration.
+
+### AI Disclaimer
+
+The code for this mod was written primarily by Claude Code (see Github commit history). I'm not vibe coding this - I'm a professional software developer and am aware of things like UPS impacts, code organization, and so on.
+
+The icon assets were primarily created using Gemini. I don't think they're great, and if someone wants to work to create better ones I'll be happy to take a look. They're better than me using green/red/blue chips as a placeholder multiple times.
+

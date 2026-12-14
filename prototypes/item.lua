@@ -162,6 +162,17 @@ data:extend({
     order      = "z[demolisher-heart-fragment-b]",
     stack_size = 50,
   },
+  -- Pocket dimension quest material. PLACEHOLDER icon: tinted vanilla promethium chunk
+  -- until a custom one exists.
+  {
+    type       = "item",
+    name       = "promethium-dust",
+    hidden     = true,  -- WIP
+    icons      = {{icon = "__space-age__/graphics/icons/promethium-asteroid-chunk.png", tint = {r = 0.6, g = 0.45, b = 0.9, a = 1}}},
+    subgroup   = "armor-adventure-materials",
+    order      = "z[promethium-dust]",
+    stack_size = 100,
+  },
   {
     type       = "item",
     name                      = "promethium-armor-chassis",
@@ -277,17 +288,6 @@ data:extend({
     order = "f[personal-combat-roboport-c]",
     stack_size = 5,
   },
-  -- TODO: delete personal-robot-stash entirely once confirmed unused
-  {
-    type = "item",
-    name = "personal-robot-stash",
-    icon = "__base__/graphics/icons/construction-robot.png",
-    place_as_equipment_result = "personal-robot-stash",
-    subgroup = "armor-adventure-equipment",
-    order = "f[personal-robot-stash]",
-    stack_size = 1,
-    hidden = true,
-  },
   {
     type = "item",
     name = "personal-beacon-equipment",
@@ -305,6 +305,7 @@ data:extend({
     subgroup = "armor-adventure-equipment",
     order = "f[pocket-dimension-generator]",
     stack_size = 1,
+    hidden = true,  -- WIP: see docs/pocket_dimension_quest.md
   },
   {
     type = "item",

@@ -25,13 +25,6 @@ local combat_roboport            = combat_roboport_eq("personal-combat-roboport"
 local combat_roboport_distractor = combat_roboport_eq("personal-combat-roboport-distractor", "__armor-adventure__/graphics/icons/pcr-distractor.png")
 local combat_roboport_destroyer  = combat_roboport_eq("personal-combat-roboport-destroyer",  "__armor-adventure__/graphics/icons/pcr-destroyer.png")
 
-local robot_stash = table.deepcopy(data.raw["roboport-equipment"]["personal-roboport-equipment"])
-robot_stash.name                = "personal-robot-stash"
-robot_stash.take_result         = "personal-robot-stash"
-robot_stash.robot_limit         = 5
-robot_stash.construction_radius = 20
-robot_stash.categories          = MK2_CATEGORY
-
 local personal_beacon_eq = table.deepcopy(data.raw["generator-equipment"]["fusion-reactor-equipment"])
 personal_beacon_eq.name       = "personal-beacon-equipment"
 personal_beacon_eq.take_result = "personal-beacon-equipment"
@@ -39,7 +32,7 @@ personal_beacon_eq.shape      = {width = 2, height = 2, type = "full"}
 personal_beacon_eq.categories = MK2_CATEGORY
 personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 
-data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, robot_stash, personal_beacon_eq })
+data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, personal_beacon_eq })
 
 if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca then
   local personal_warp_pylon_eq               = table.deepcopy(data.raw["movement-bonus-equipment"]["exoskeleton-equipment"])

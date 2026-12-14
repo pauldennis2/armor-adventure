@@ -35,6 +35,7 @@ data:extend({
     icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     small_icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     technology_to_unlock = "pocket-dimension",
+    unavailable_until_unlocked = true,
   },
   {
     type = "custom-input",
