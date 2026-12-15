@@ -128,7 +128,6 @@ data:extend({
   {
     type = "technology",
     name = "pocket-dimension",
-    hidden = true,  -- WIP: quest not built yet (docs/pocket_dimension_quest.md)
     icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     icon_size = 64,
     prerequisites = {"forge-promethium-armor"},
@@ -145,7 +144,6 @@ data:extend({
   {
     type = "technology",
     name = "pocket-dimension-roboport",
-    hidden = true,  -- WIP: see pocket-dimension
     icon = "__base__/graphics/technology/construction-robotics.png",
     icon_size = 256,
     prerequisites = {"pocket-dimension"},
@@ -235,7 +233,6 @@ data:extend({
   {
     type = "technology",
     name = "personal-fridge",
-    hidden = true,
     icon = "__space-age__/graphics/technology/agriculture.png",
     icon_size = 256,
     prerequisites = {"forge-promethium-armor"},
@@ -461,7 +458,7 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "mech-armor-mk2"},
-      -- {type = "unlock-recipe", recipe = "bottled-fairy"},  -- Bottled Fairy shelved (hidden)
+      {type = "unlock-recipe", recipe = "bottled-fairy"},
     },
   },
 })
@@ -605,8 +602,7 @@ if settings.startup["armor-adventure-exploration-mode"].value then
   end
   if mods["castra-prime"]    then table.insert(to_cover, "castra-simulac-investigation") end
   if mods["castra-prime"]    then table.insert(to_cover, "operation-data-tap") end
-  -- personal-fusion-roboport: hidden for 0.5.0 (no quest yet), so no ??? shadow either.
-  -- if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
+  if mods["skewer_planet_vesta"] then table.insert(to_cover, "personal-fusion-roboport") end
   if mods["tenebris-prime"]  then table.insert(to_cover, "shadow-gem") end
 
   local shadows = {}

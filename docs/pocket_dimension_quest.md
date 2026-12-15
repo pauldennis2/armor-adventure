@@ -1,9 +1,8 @@
 # Pocket Dimension Generator: quest design (WIP)
 
-Status (2026-12-14): **design in progress, not built.** The PDG is hidden in-game for 0.5.0
-(`pocket-dimension` and `pocket-dimension-roboport` techs, the PDG item and recipe, and the
-promethium dust item and recipe are all `hidden = true`; the toggle shortcut is
-`unavailable_until_unlocked`). The pocket dimension's runtime (`equipment/pocket_dimension.lua`)
+Status (2026-12-14): **design in progress, not built.** The PDG was hidden for 0.5.0 and is
+visible again for 0.6.0 development, still with its old placeholder research and recipe. Only
+the promethium dust item and recipe are still `hidden = true`. The pocket dimension's runtime (`equipment/pocket_dimension.lua`)
 is unchanged and still works where the tech is already researched.
 
 ## Decisions so far

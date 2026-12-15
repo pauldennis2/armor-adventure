@@ -21,13 +21,6 @@ local CORPSE_LIGHT  = {scale = 4, intensity = 0.7}
 
 local tenebris = {}
 
-local function wearing_goggles(player)
-    local inv   = player.get_inventory(defines.inventory.character_armor)
-    local armor = inv and inv[1]
-    if not (armor and armor.valid_for_read and armor.grid) then return false end
-    return armor.grid.find(GOGGLES_EQUIP) ~= nil
-end
-
 -- The best quality among the goggles in the player's armor grid, or nil if none are worn.
 local function goggles_quality(player)
     local inv   = player.get_inventory(defines.inventory.character_armor)
@@ -40,6 +33,11 @@ local function goggles_quality(player)
         end
     end
     return best
+end
+
+-- Scans rather than grid.find: a bare name may only match normal-quality goggles.
+local function wearing_goggles(player)
+    return goggles_quality(player) ~= nil
 end
 
 -- Every quality tier from normal up to `max` (following the quality `next` chain).

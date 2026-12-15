@@ -208,7 +208,6 @@ local function inert_eq(name, icon)
     shape         = {width = 1, height = 1, type = "full"},
     categories    = MK2_CATEGORY,
     energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "1J"},
-    hidden        = true,  -- shelved proof of concept; code kept
   }
 end
 data:extend({

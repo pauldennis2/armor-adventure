@@ -11,6 +11,7 @@
     "base >= 2.1.0",
     "space-age >= 2.1.0",
     "? castra-prime",
+    "? Cerys-Moon-of-Fulgora",
     "? castra-prime-assets",
     "? apia",
     "? Moshine",

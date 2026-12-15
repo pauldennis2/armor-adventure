@@ -4,6 +4,10 @@ require("prototypes.equipment")
 require("prototypes.recipe")
 require("prototypes.fusion_roboport")  -- before technology: its tech must exist for exploration-mode covering
 require("prototypes.tenebris")         -- likewise (the shadow-gem trigger tech)
+require("prototypes.cerys")            -- Personal Radiative Heater (Cerys only)
+require("prototypes.gadget_belt")
+require("prototypes.cc_reducer")
+require("prototypes.promethium_core")  -- after equipment: copies the tesla turret
 require("prototypes.technology")
 require("prototypes.entity")
 require("prototypes.shortcuts")

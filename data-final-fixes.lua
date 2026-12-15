@@ -56,6 +56,16 @@ if regen then
     input_flow_limit = our_regen .. "W",
     usage_priority = "secondary-input",
   }
+
+  -- Promethium Core ("the Intensifier"): triple regen. Swapped in by
+  -- equipment/promethium_core.lua; takes out as the normal plating.
+  local intensified = table.deepcopy(regen)
+  intensified.name                    = "regenerative-plating-intensified"
+  intensified.localised_name          = {"equipment-name.regenerative-plating"}
+  intensified.take_result             = "regenerative-plating"
+  intensified.hidden_in_factoriopedia = true
+  intensified.energy_source.input_flow_limit = (our_regen * 3) .. "W"
+  data:extend({intensified})
 end
 
 -- Pocket Dimension Generator: power = best other generator-equipment * 1.5.
@@ -368,4 +378,61 @@ if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca 
       warpers.data.pylons["armor-adventure-personal-warp-pylon"] = true
     end
   end
+end
+
+-- ── CC Reducer (equipment/cc_reducer.lua) ────────────────────────────────────────────────
+-- CC sticker = slows movement (any movement modifier below 1) and deals no damage over
+-- time; fire is left out so flamethrowers don't raise a script event per burning biter.
+-- Every create-sticker effect that applies one gets trigger_created_entity = true, which
+-- makes the engine raise on_trigger_created_entity when it lands. Runs once at load:
+-- walks all prototypes, skipping graphics/sound tables, which never hold triggers.
+do
+  local cc = {}
+  for name, sticker in pairs(data.raw["sticker"] or {}) do
+    local slows = (sticker.target_movement_modifier or 1) < 1
+      or (sticker.target_movement_modifier_from or 1) < 1
+      or (sticker.target_movement_modifier_to or 1) < 1
+    if slows and not sticker.damage_per_tick then cc[name] = true end
+  end
+
+  local SKIP = {
+    animation = true, animations = true, picture = true, pictures = true, sprite = true,
+    sprites = true, graphics_set = true, sound = true, sounds = true, working_sound = true,
+    icons = true, layers = true, water_reflection = true, integration_patch = true,
+  }
+  local seen = {}
+  local function walk(t)
+    if seen[t] then return end
+    seen[t] = true
+    if t.type == "create-sticker" and cc[t.sticker] then t.trigger_created_entity = true end
+    for k, v in pairs(t) do
+      if type(v) == "table" and not SKIP[k] then walk(v) end
+    end
+  end
+  for _, prototypes_of_type in pairs(data.raw) do walk(prototypes_of_type) end
+
+  -- Weakened copies, "<sticker>-cc-reduced-<pct>", one per reduction the reducer can give
+  -- (10–50% by quality, +20 with a Promethium Core). Reducing a slow by r maps a movement
+  -- modifier m to 1 - (1 - m)(1 - r); that is linear in m, so from/to stickers that fade
+  -- linearly stay exact. A stun (m = 0) becomes a slow of strength 1 - r.
+  local copies = {}
+  for name in pairs(cc) do
+    local original = data.raw["sticker"][name]
+    for pct = 10, 70, 10 do
+      local r = pct / 100
+      local copy = table.deepcopy(original)
+      copy.name   = name .. "-cc-reduced-" .. pct
+      copy.hidden = true
+      copy.hidden_in_factoriopedia = true
+      copy.localised_name = original.localised_name or {"entity-name." .. name}
+      for _, field in pairs({"target_movement_modifier", "target_movement_modifier_from",
+                             "target_movement_modifier_to"}) do
+        if copy[field] then copy[field] = 1 - (1 - copy[field]) * (1 - r) end
+      end
+      copies[#copies + 1] = copy
+    end
+  end
+  data:extend(copies)
+
+  data:extend({{type = "mod-data", name = "armor-adventure-cc-stickers", data = cc}})
 end

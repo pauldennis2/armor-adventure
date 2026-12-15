@@ -22,6 +22,10 @@ local warp_pylon      = require("equipment.warp_pylon")
 local time_stopper    = require("equipment.time_stopper")
 local pocket          = require("equipment.pocket_dimension")
 local fusion_roboport = require("equipment.fusion_roboport")
+local promethium_core = require("equipment.promethium_core")
+local gadget_belt     = require("equipment.gadget_belt")
+local radiative_heater = require("equipment.radiative_heater")
+local cc_reducer      = require("equipment.cc_reducer")
 local armor           = require("lib.armor")
 
 -- ─── Storage ─────────────────────────────────────────────────────────────────
@@ -50,12 +54,16 @@ local function init_storage()
 end
 
 -- Everything that follows the worn armor's contents.
+-- The Promethium Core's swaps go first: the others read the swapped equipment.
 local function sync_armor(player)
+  promethium_core.sync(player)
   mk2_perks.sync_bonuses(player)
   personal_beacon.sync(player)
   fusion_roboport.sync(player)
   warp_pylon.sync(player)
   forging_station.sync_crafting_bonus(player)
+  gadget_belt.sync(player)
+  radiative_heater.sync(player)
 end
 
 -- ─── Lifecycle ───────────────────────────────────────────────────────────────
@@ -69,20 +77,15 @@ end)
 script.on_configuration_changed(function()
   init_storage()
   for _, player in pairs(game.players) do
+    promethium_core.sync(player)
     mk2_perks.sync_bonuses(player)
     personal_beacon.sync(player)
     forging_station.sync_crafting_bonus(player)
+    gadget_belt.sync(player)
+    radiative_heater.sync(player)
   end
   rules.enforce_quality_gates_all_players()
   exploration.reveal_all_forces()
-  -- Bottled Fairy is shelved (hidden, no tech unlock). If it returns, re-enable this so saves
-  -- that already researched forge-promethium-armor get the recipe:
-  -- for _, force in pairs(game.forces) do
-  --   local tech = force.technologies["forge-promethium-armor"]
-  --   if tech and tech.researched and force.recipes["bottled-fairy"] then
-  --     force.recipes["bottled-fairy"].enabled = true
-  --   end
-  -- end
   time_stopper.redraw_all()
   quests.on_configuration_changed()
   quests.refresh()
@@ -111,18 +114,22 @@ end)
 
 script.on_event(defines.events.on_player_respawned, function(event)
   local player = game.players[event.player_index]
+  promethium_core.sync(player)
   mk2_perks.sync_bonuses(player)
   personal_beacon.sync(player)
   fusion_roboport.sync(player)
   warp_pylon.sync(player)
   time_stopper.on_respawned(player)
   forging_station.on_respawned(player)
+  gadget_belt.on_respawned(player)
+  radiative_heater.sync(player)
   mk2_perks.reset_spark_trail(player)
 end)
 
 script.on_event(defines.events.on_player_changed_position, function(event)
   local player = game.players[event.player_index]
   personal_beacon.follow(player)
+  radiative_heater.follow(player)
   warp_pylon.follow(player)
   pocket.on_player_changed_position(player)
 end)
@@ -133,6 +140,7 @@ script.on_event(defines.events.on_player_changed_surface, function(event)
   personal_beacon.sync(player)
   fusion_roboport.sync(player)
   warp_pylon.sync(player)
+  radiative_heater.sync(player)
   quests.on_player_changed_surface(player)
   time_stopper.on_player_changed_surface(player)
   quests.refresh()
@@ -148,30 +156,50 @@ end)
 
 -- ─── Equipment ───────────────────────────────────────────────────────────────
 
--- The sync function for equipment that stands in for something outside the grid (a
--- hidden entity, a character modifier), or nil.
-local function equipment_sync(eq_name)
-  if personal_beacon.is_beacon_equipment(eq_name)            then return personal_beacon.sync end
-  if eq_name == forging_station.EQUIP                        then return forging_station.sync_crafting_bonus end
-  if eq_name == "personal-fusion-roboport-equipment"         then return fusion_roboport.sync end
-  if warp_pylon.ACTIVE and eq_name == warp_pylon.EQUIP       then return warp_pylon.sync end
-  return nil
+-- Syncs the wearer after equipment that stands in for something outside the grid (a
+-- hidden entity, a character modifier) went in or out. Anything the Promethium Core
+-- affects (the core itself, or equipment it swaps) re-syncs the script-driven equipment
+-- that reads the core; the swaps themselves are done by sync_core_grid.
+local function equipment_sync(eq_name, player)
+  if not player then return end
+  eq_name = promethium_core.base_name(eq_name)
+  if promethium_core.is_related(eq_name) then
+    radiative_heater.sync(player)
+    fusion_roboport.sync(player)
+  elseif personal_beacon.is_beacon_equipment(eq_name)        then personal_beacon.sync(player)
+  elseif eq_name == forging_station.EQUIP                    then forging_station.sync_crafting_bonus(player)
+  elseif warp_pylon.ACTIVE and eq_name == warp_pylon.EQUIP   then warp_pylon.sync(player)
+  elseif eq_name == gadget_belt.EQUIP                        then gadget_belt.sync(player)
+  elseif eq_name == radiative_heater.EQUIP                   then radiative_heater.sync(player)
+  end
 end
 
+-- An armor that isn't worn still gets the core's swaps: they follow the grid, not a player.
+local function sync_core_grid(eq_name, grid)
+  if promethium_core.is_related(promethium_core.base_name(eq_name)) then
+    promethium_core.sync_grid(grid)
+  end
+end
+
+-- Read everything from event.equipment up front: the core's swap (sync_core_grid) takes
+-- the inserted equipment out of the grid and puts its intensified copy in, after which
+-- event.equipment is invalid. It can also already be gone (swapped or rejected by a
+-- handler that ran in between).
 script.on_event(defines.events.on_equipment_inserted, function(event)
+  local eq = event.equipment
+  if not (eq and eq.valid) then return end
+  local name = eq.name
+  local grid = event.grid or eq.grid
   if rules.check_inserted(event) then return end
-  local sync = equipment_sync(event.equipment.name)
-  if not sync then return end
-  local player = armor.find_player_for_grid(event.grid or event.equipment.grid)
-  if player then sync(player) end
+  sync_core_grid(name, grid)
+  equipment_sync(name, armor.find_player_for_grid(grid))
 end)
 
 script.on_event(defines.events.on_equipment_removed, function(event)
   local eq = event.equipment
-  local sync = equipment_sync(type(eq) == "string" and eq or eq.name)
-  if not sync then return end
-  local player = armor.find_player_for_grid(event.grid)
-  if player then sync(player) end
+  local name = type(eq) == "string" and eq or eq.name
+  sync_core_grid(name, event.grid)
+  equipment_sync(name, armor.find_player_for_grid(event.grid))
 end)
 
 script.on_event(defines.events.on_player_cursor_stack_changed, rules.on_cursor_stack_changed)
@@ -234,7 +262,7 @@ end)
 -- ─── Polling ─────────────────────────────────────────────────────────────────
 -- Planet quest polling runs on tick 59 (registered by quests.lua).
 
-script.on_nth_tick(4,  mk2_perks.on_tick_4)     -- running spark trail
+-- script.on_nth_tick(4,  mk2_perks.on_tick_4)  -- running spark trail: disabled (not worth chasing)
 script.on_nth_tick(10, combat.on_tick_10)       -- fairy invulnerability expiry
 script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
 
@@ -245,3 +273,6 @@ script.on_nth_tick(60, function()
   fusion_roboport.on_tick_60() -- fusion bots in and out with the construction work
   quests.on_tick_60()          -- Rabbasca vault shield drain
 end)
+
+-- CC Reducer: data-final-fixes flags CC sticker applications so they raise this event.
+script.on_event(defines.events.on_trigger_created_entity, cc_reducer.on_trigger_created_entity)

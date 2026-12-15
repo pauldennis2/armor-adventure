@@ -305,7 +305,6 @@ data:extend({
     subgroup = "armor-adventure-equipment",
     order = "f[pocket-dimension-generator]",
     stack_size = 1,
-    hidden = true,  -- WIP: see docs/pocket_dimension_quest.md
   },
   {
     type = "item",
@@ -584,7 +583,6 @@ data:extend({
     place_as_equipment_result = "bottled-fairy-equipment",
     subgroup                  = "armor-adventure-equipment",
     order                     = "z[bottled-fairy]",
-    hidden                    = true,  -- shelved proof of concept; code kept
     stack_size                = 10,
   },
   {
@@ -594,7 +592,6 @@ data:extend({
     place_as_equipment_result = "empty-bottle-equipment",
     subgroup                  = "armor-adventure-equipment",
     order                     = "z[bottled-fairy-empty]",
-    hidden                    = true,
     stack_size                = 10,
   },
 })

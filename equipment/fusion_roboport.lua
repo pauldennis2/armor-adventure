@@ -23,11 +23,15 @@
 -- limit = 1 over the construction area (they stop at the first hit), and one pass over the
 -- main inventory. Nothing for players who don't wear it.
 
+local armor = require("lib.armor")
+
 local M = {}
 
 local EQUIP       = "personal-fusion-roboport-equipment"
+local EQUIP_INTENSIFIED = EQUIP .. "-intensified"  -- swapped in by a worn Promethium Core
 local BOT         = "personal-fusion-construction-robot"
 local BOT_COUNT   = 5
+local CORE_BOT_FACTOR = 2
 local SPOIL_TICKS = 30 * 60   -- must match BOT_SPOIL_TICKS in prototypes/fusion_roboport.lua
 
 local ACTIVE = script.active_mods["skewer_planet_vesta"] ~= nil
@@ -38,10 +42,10 @@ local JOB_TYPES = {"entity-ghost", "tile-ghost", "item-request-proxy", "deconstr
 local function wearing(player)
     if not player.character then return false end
     local inv = player.get_inventory(defines.inventory.character_armor)
-    local armor = inv and inv[1]
-    if not (armor and armor.valid_for_read and armor.grid) then return false end
-    for _, eq in pairs(armor.grid.equipment) do
-        if eq.name == EQUIP then return true end
+    local worn = inv and inv[1]
+    if not (worn and worn.valid_for_read and worn.grid) then return false end
+    for _, eq in pairs(worn.grid.equipment) do
+        if eq.name == EQUIP or eq.name == EQUIP_INTENSIFIED then return true end
     end
     return false
 end
@@ -108,8 +112,17 @@ local function update(player)
     local out = #deployed_bots(player)
     if has_work(player) then
         local inv = player.get_main_inventory()
-        local have = out + (inv and inv.get_item_count(BOT) or 0)
-        if inv and have < BOT_COUNT then inv.insert({name = BOT, count = BOT_COUNT - have}) end
+        local in_inv = inv and inv.get_item_count(BOT) or 0
+        local have = out + in_inv
+        -- A Promethium Core of this roboport's quality or better swaps in the intensified
+        -- copy (double robot limit): give it double the bots.
+        local target = BOT_COUNT * (armor.find_equipment(player, EQUIP_INTENSIFIED) and CORE_BOT_FACTOR or 1)
+        if inv and have < target then
+            inv.insert({name = BOT, count = target - have})
+        elseif inv and have > target and in_inv > 0 then
+            -- Core removed: take back the extra bots that are home.
+            inv.remove({name = BOT, count = math.min(in_inv, have - target)})
+        end
         refresh_spoil(player)
     elseif out == 0 then
         remove_inventory_bots(player)

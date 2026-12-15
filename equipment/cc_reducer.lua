@@ -1,0 +1,74 @@
+-- CC Reducer (prototypes: prototypes/cc_reducer.lua).
+--
+-- Weakens crowd-control stickers on the wearer: a slow is made 10/20/30/40/50% weaker by
+-- quality, +20 points with a Promethium Core of the reducer's quality or better. Duration
+-- is unchanged. A stun becomes a heavy slow.
+--
+-- Event-driven, no polling: data-final-fixes.lua sets trigger_created_entity on every
+-- create-sticker effect that applies a CC sticker, so the engine raises
+-- on_trigger_created_entity as each one lands. Sticker strength is fixed in the
+-- prototype, so we swap the sticker for its weakened copy "<name>-cc-reduced-<pct>"
+-- (also made in data-final-fixes) with the same remaining time. Because the original is
+-- removed, a repeat hit creates a fresh original, which raises the event again; the old
+-- copy is removed so copies never stack.
+--
+-- CC = a sticker that slows movement and deals no damage over time (fire is excluded, so
+-- flamethrower turrets don't raise an event per burning biter). The list is the
+-- "armor-adventure-cc-stickers" mod-data.
+
+local armor           = require("lib.armor")
+local promethium_core = require("equipment.promethium_core")
+
+local M = {}
+
+M.EQUIP = "cc-reducer-equipment"
+
+-- Percent weaker, by quality level (legendary is level 5; nothing uses level 4 in Space Age).
+local REDUCTION  = {[0] = 10, [1] = 20, [2] = 30, [3] = 40}
+local MAX        = 50  -- legendary, and any modded quality above it
+local CORE_BONUS = 20
+
+local cc_stickers  -- name -> true, read once per load from mod-data
+
+local function is_cc(name)
+  if not cc_stickers then
+    local md = prototypes.mod_data["armor-adventure-cc-stickers"]
+    cc_stickers = md and md.data or {}
+  end
+  return cc_stickers[name]
+end
+
+local function reduction_pct(player, quality)
+  local pct = REDUCTION[quality.level] or MAX
+  if promethium_core.boosts(player, quality) then pct = pct + CORE_BONUS end
+  return pct
+end
+
+function M.on_trigger_created_entity(event)
+  local sticker = event.entity
+  if not (sticker and sticker.valid and sticker.type == "sticker") then return end
+  local base = sticker.name
+  if not is_cc(base) then return end
+  local target = sticker.sticked_to
+  if not (target and target.valid and target.type == "character") then return end
+  local player = target.player
+  if not player then return end
+  local eq = armor.find_equipment(player, M.EQUIP)
+  if not eq then return end
+
+  local copy_name = base .. "-cc-reduced-" .. reduction_pct(player, eq.quality)
+  if not prototypes.entity[copy_name] then return end
+
+  local prefix = base .. "-cc-reduced-"
+  for _, s in pairs(target.stickers or {}) do
+    if s.valid and s.name:sub(1, #prefix) == prefix then s.destroy() end
+  end
+  local ttl = sticker.time_to_live
+  local copy = target.surface.create_entity({name = copy_name, position = target.position, target = target})
+  if copy then
+    copy.time_to_live = ttl
+    sticker.destroy()
+  end
+end
+
+return M

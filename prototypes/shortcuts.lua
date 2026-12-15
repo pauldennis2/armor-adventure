@@ -43,17 +43,25 @@ data:extend({
     key_sequence = "ALT + T",
     consuming = "game-only",
   },
-  {
-    type = "shortcut",
-    name = "time-stopper-activate",
-    action = "lua",
-    toggleable = true,
-    associated_control_input = "time-stopper-activate",
-    icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
-    small_icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
-    technology_to_unlock = "personal-time-stopper",
-  },
 })
+
+-- The time stopper's tech only exists with Panglia (prototypes/technology.lua), and a
+-- shortcut naming a missing technology_to_unlock fails to load. The custom-input above
+-- stays unconditional so control.lua's script.on_event registration always resolves.
+if mods["panglia_planet"] then
+  data:extend({
+    {
+      type = "shortcut",
+      name = "time-stopper-activate",
+      action = "lua",
+      toggleable = true,
+      associated_control_input = "time-stopper-activate",
+      icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
+      small_icon = "__armor-adventure__/graphics/icons/personal-time-stopper.png",
+      technology_to_unlock = "personal-time-stopper",
+    },
+  })
+end
 
 data:extend({
   -- Right-click the personal beacon in the armor grid to open the floating beacon's module

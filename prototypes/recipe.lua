@@ -157,7 +157,6 @@ data:extend({
   {
     type            = "recipe",
     name            = "pocket-dimension-generator",
-    hidden          = true,  -- WIP
     enabled         = false,
     energy_required = 10,
     categories      = {"armor-forging"},
@@ -672,11 +671,10 @@ data:extend({{
   allow_productivity = true,
 }})
 
--- Bottled Fairy (proof of concept, shelved): hidden; its forge-promethium-armor unlock is commented out.
+-- Bottled Fairy: unlocked by forge-promethium-armor. PLACEHOLDER cost (proof-of-concept recipe).
 data:extend({{
   type            = "recipe",
   name            = "bottled-fairy",
-  hidden          = true,  -- shelved proof of concept; not unlocked by any tech
   enabled         = false,
   energy_required = 1,
   ingredients     = {{type = "item", name = "electronic-circuit", amount = 1}},

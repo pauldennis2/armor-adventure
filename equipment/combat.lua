@@ -1,7 +1,8 @@
 -- Combat equipment: regenerative plating's hit effect, the Bottled Fairy, and the
 -- personal combat roboports.
 
-local armor = require("lib.armor")
+local armor           = require("lib.armor")
+local promethium_core = require("equipment.promethium_core")
 
 local M = {}
 
@@ -73,7 +74,8 @@ function M.on_entity_damaged(event)
   local player = event.entity.player
   if not player then return end
   if not armor.is_wearing_mk2(player) then return end
-  if not armor.find_equipment(player, "regenerative-plating") then return end
+  if not (armor.find_equipment(player, "regenerative-plating")
+          or armor.find_equipment(player, "regenerative-plating-intensified")) then return end
   local pos     = event.entity.position
   local surface = event.entity.surface
   for _ = 1, 4 do
@@ -108,9 +110,14 @@ local ROBOPORT_STATS = {
   legendary = {count = 7, range = 50, duration = 50 * 60},
 }
 
+-- A worn Promethium Core deploys 50% more drones, rounded up (legendary: 7 -> 11).
+local CORE_DRONE_FACTOR = 1.5
+
 local function spawn_bots(player, bot_name, quality_name)
   local surface = player.surface
-  local count   = ROBOPORT_STATS[quality_name].count
+  local stats   = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
+  local count   = stats.count
+  if promethium_core.boosts(player, prototypes.quality[quality_name]) then count = math.ceil(count * CORE_DRONE_FACTOR) end
   for _ = 1, count do
     local pos = {
       x = player.position.x + math.random(-2, 2),
@@ -120,7 +127,7 @@ local function spawn_bots(player, bot_name, quality_name)
       name = bot_name, position = pos, force = player.force, quality = quality_name,
     })
     if robot and robot.valid then
-      robot.time_to_live = ROBOPORT_STATS[quality_name].duration
+      robot.time_to_live = stats.duration
       robot.combat_robot_owner = player.character
     end
   end

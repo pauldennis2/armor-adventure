@@ -66,7 +66,6 @@ local item = {
   subgroup                  = "armor-adventure-equipment",
   order                     = "g[personal-fusion-roboport]",
   stack_size                = 1,
-  hidden                    = true,  -- 0.5.0: no quest yet
 }
 
 local recipe = {
@@ -76,7 +75,6 @@ local recipe = {
   energy_required     = 5,
   ingredients         = {{type = "item", name = "iron-plate", amount = 5}},
   results             = {{type = "item", name = ITEM, amount = 1}},
-  hidden              = true,  -- 0.5.0: no quest yet
   castra_prime_ignore = true,  -- prototypes/recipe.lua's exclusion list runs before this file loads
 }
 
@@ -90,7 +88,6 @@ local tech = {
   name          = ITEM,
   icon          = "__base__/graphics/technology/personal-roboport-mk2-equipment.png",
   icon_size     = 256,
-  hidden        = true,  -- 0.5.0: hidden until it has a quest
   prerequisites = prereqs,
   unit = {
     count = 10000,

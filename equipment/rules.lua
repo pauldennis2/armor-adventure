@@ -31,6 +31,14 @@ local UNIQUE_EQUIPMENT = {
   [AFS_EQUIP]                             = AFS_EQUIP,
   ["bottled-fairy-equipment"]             = "bottled-fairy",
   ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
+  ["promethium-core-equipment"]           = "promethium-core",
+  ["gadget-belt-equipment"]               = "gadget-belt",
+  ["cc-reducer-equipment"]                = "cc-reducer",
+  ["personal-radiative-heater-equipment"] = "personal-radiative-heater",  -- Cerys only
+  -- Promethium Core's swapped-in copies count as the equipment they replace.
+  ["personal-tesla-turret-intensified"]              = "personal-tesla-turret",
+  ["regenerative-plating-intensified"]               = "regenerative-plating",
+  ["personal-fusion-roboport-equipment-intensified"] = "personal-fusion-roboport",
 }
 if HAS_RABBASCA then
   UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
@@ -50,6 +58,10 @@ local UNIQUE_GROUP_LABEL = {
   [AFS_EQUIP]                     = {"item-name.armor-forging-station"},
   ["bottled-fairy"]               = {"item-name.bottled-fairy"},
   ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
+  ["promethium-core"]             = {"item-name.promethium-core-equipment"},
+  ["gadget-belt"]                 = {"item-name.gadget-belt-equipment"},
+  ["cc-reducer"]                  = {"item-name.cc-reducer-equipment"},
+  ["personal-radiative-heater"]   = {"item-name.personal-radiative-heater-equipment"},
 }
 
 -- Equipment that is only in a uniqueness group (to keep it out alongside ours), not ours:
@@ -108,7 +120,7 @@ function M.check_inserted(event)
       local armor_inv = player.character.get_inventory(defines.inventory.character_armor)
       local armor_stack = armor_inv and armor_inv[1]
       if armor_stack and armor_stack.valid_for_read and event.equipment.quality.level > armor_stack.quality.level then
-        reject(event, grid, player, {"armor-adventure.quality-gate-rejection", {"equipment-name." .. eq_name}})
+        reject(event, grid, player, {"armor-adventure.quality-gate-rejection", event.equipment.prototype.localised_name})
         return true
       end
     end

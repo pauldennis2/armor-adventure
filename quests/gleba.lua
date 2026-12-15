@@ -36,7 +36,9 @@ local function get_tesla_player_and_quality(event)
         local item = inv[1]
         if not (item and item.valid_for_read and item.grid) then return end
         for _, eq in ipairs(item.grid.equipment) do
-            if eq.name == "personal-tesla-turret" then return player, eq.quality.name end
+            if eq.name == "personal-tesla-turret" or eq.name == "personal-tesla-turret-intensified" then
+                return player, eq.quality.name
+            end
         end
     end
     local p, q

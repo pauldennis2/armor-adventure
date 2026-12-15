@@ -135,7 +135,10 @@ end
 -- New character has clean modifiers; clear time stopper state without removal.
 function M.on_respawned(player)
   storage.time_stopper_active[player.index] = nil
-  player.set_shortcut_toggled("time-stopper-activate", false)
+  -- The shortcut only exists with Panglia (prototypes/shortcuts.lua).
+  if prototypes.shortcut["time-stopper-activate"] then
+    player.set_shortcut_toggled("time-stopper-activate", false)
+  end
   destroy_aura(player)
 end
 

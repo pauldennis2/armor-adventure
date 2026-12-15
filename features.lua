@@ -4,6 +4,6 @@
 -- other mod is installed.
 return {
   -- Rabbasca: vault quest, Ancient Rabbit's Foote, personal warp pylon.
-  -- Off since 2026-12-14: not ready for primetime.
-  rabbasca = false,
+  -- Off for 0.5.0; back on for 0.6.0 development.
+  rabbasca = true,
 }

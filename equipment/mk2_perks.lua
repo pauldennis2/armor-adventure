@@ -45,22 +45,31 @@ function M.on_research_finished(research)
   return false
 end
 
--- Running Spark Trail --
+-- Running Spark Trail -- DISABLED: control.lua no longer registers on_tick_4. Kept for reference.
 -- Generates spark particles trailing from the player's feet when running with
 -- the Mk2: Overcharged Actuators tech. Spark count scales with movement speed.
 
-local SPARK_ENTITY    = "spark-explosion"
+-- Each burst (prototypes/entity.lua: actuator-spark-burst) throws 6 large, glowing,
+-- tailed sparks; a brief orange light under the feet makes the trail read at night too.
+-- Cost per running wearer, every 4 ticks: 1-2 explosion entities and one short-lived light.
+local SPARK_ENTITY    = "actuator-spark-burst"
 local SPARK_THRESHOLD = 0.3  -- minimum dist per poll before sparks appear
-local SPARK_MAX       = 5    -- max sparks spawned per poll
+local SPARK_MAX       = 2    -- max bursts per poll
+local LIGHT_TICKS     = 8
+local LIGHT_COLOR     = {r = 1, g = 0.6, b = 0.2}
+-- TESTING: the Overcharged Actuators research is hidden, so the trail ignores it for now
+-- and shows for anyone running in the Promethium Armor. Set true when the tech returns.
+local SPARK_REQUIRES_TECH = false
 
 function M.on_tick_4()
   storage.spark_last_pos = storage.spark_last_pos or {}
   for _, player in pairs(game.players) do
     if not player.character then goto continue end
     if not armor.is_wearing_mk2(player) then goto continue end
-    if not armor.has_tech(player, "mech-armor-mk2-running-speed") then goto continue end
+    if SPARK_REQUIRES_TECH and not armor.has_tech(player, "mech-armor-mk2-running-speed") then goto continue end
 
-    local pos  = player.position
+    -- Physical position: in map view, player.position is the camera, not the character.
+    local pos  = player.physical_position
     local last = storage.spark_last_pos[player.index]
     storage.spark_last_pos[player.index] = {x = pos.x, y = pos.y}
     if not last then goto continue end
@@ -70,7 +79,7 @@ function M.on_tick_4()
     local dist = math.sqrt(dx * dx + dy * dy)
     if dist < SPARK_THRESHOLD then goto continue end
 
-    local count = math.min(SPARK_MAX, math.max(1, math.floor(dist * 2)))
+    local count = math.min(SPARK_MAX, math.max(1, math.floor(dist)))
 
     -- Unit vector pointing backward (opposite movement) for the trailing offset,
     -- and perpendicular vector for sideways spread.
@@ -78,10 +87,10 @@ function M.on_tick_4()
     local ny     = -dy / dist
     local px     = -ny
     local py     =  nx
-    local surface = player.surface
+    local surface = player.physical_surface
     for _ = 1, count do
       local spread = math.random() * 0.6 - 0.3
-      local back   = math.random() * 0.4
+      local back   = 0.3 + math.random() * 0.4
       surface.create_entity({
         name     = SPARK_ENTITY,
         position = {
@@ -90,6 +99,15 @@ function M.on_tick_4()
         },
       })
     end
+    rendering.draw_light({
+      sprite       = "utility/light_small",
+      target       = {x = pos.x + nx * 0.4, y = pos.y + ny * 0.4},
+      surface      = surface,
+      scale        = 1.5,
+      intensity    = 0.6,
+      color        = LIGHT_COLOR,
+      time_to_live = LIGHT_TICKS,
+    })
 
     ::continue::
   end

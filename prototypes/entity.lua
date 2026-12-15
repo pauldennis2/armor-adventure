@@ -762,8 +762,19 @@ for _, entry in ipairs(char_anims) do
 end
 
 -- Actuator spark burst: streaking sparks emitted when running with Overcharged Actuators.
--- Uses vanilla spark-particle but with tails, high repeat count, and fast outward spread so
--- each burst leaves visible glowing streaks rather than static dots.
+-- The vanilla spark-particle is a 6×6 px sprite at scale 0.5 (≈3 px on screen) that lives
+-- 20 ticks: a bullet-hit effect, nearly invisible under a running character. Ours is 4×
+-- the size, glows, lives twice as long, and is launched upward from knee height so it
+-- arcs instead of landing at once (landed particles draw on the corpse layer, under the
+-- character).
+local actuator_spark = table.deepcopy(data.raw["optimized-particle"]["spark-particle"])
+actuator_spark.name      = "actuator-spark-particle"
+actuator_spark.life_time = 40
+if actuator_spark.pictures and actuator_spark.pictures.sheet then
+  actuator_spark.pictures.sheet.scale = 2
+end
+data:extend({actuator_spark})
+
 data:extend({{
   type       = "explosion",
   name       = "actuator-spark-burst",
@@ -783,15 +794,15 @@ data:extend({{
       type           = "instant",
       target_effects = {{
         type                          = "create-particle",
-        repeat_count                  = 8,
-        particle_name                 = "spark-particle",
+        repeat_count                  = 6,
+        particle_name                 = "actuator-spark-particle",
         offset_deviation              = {{-0.2, -0.2}, {0.2, 0.2}},
-        initial_height                = 0.1,
-        initial_height_deviation      = 0.05,
-        initial_vertical_speed        = 0.0,
-        initial_vertical_speed_deviation = 0.01,
-        speed_from_center             = 0.07,
-        speed_from_center_deviation   = 0.05,
+        initial_height                = 0.4,
+        initial_height_deviation      = 0.1,
+        initial_vertical_speed        = 0.06,
+        initial_vertical_speed_deviation = 0.03,
+        speed_from_center             = 0.06,
+        speed_from_center_deviation   = 0.04,
         frame_speed                   = 1,
         tail_length                   = 12,
         tail_length_deviation         = 6,

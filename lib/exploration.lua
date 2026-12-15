@@ -40,7 +40,7 @@ if M.ENABLED then
     COVERED_TECHS["castra-simulac-investigation-covered"] = "castra-simulac-investigation"
     COVERED_TECHS["operation-data-tap-covered"]           = "operation-data-tap"
   end
-  if false and mods["skewer_planet_vesta"] then  -- PFR hidden for 0.5.0 (no quest yet)
+  if mods["skewer_planet_vesta"] then
     COVERED_TECHS["personal-fusion-roboport-covered"] = "personal-fusion-roboport"
   end
   if mods["tenebris-prime"] then
