@@ -6,6 +6,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# Releases are built from main only: dev holds unreleased work (docs/release_checklist.md).
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [[ "$BRANCH" != "main" ]]; then
+    echo "Refusing to build: HEAD is '$BRANCH', not main. Build releases from a main checkout." >&2
+    exit 1
+fi
+
 VERSION=$(grep '"version"' info.json | sed 's/.*"version": *"\(.*\)".*/\1/')
 MOD_NAME="armor-adventure"
 ZIP_NAME="${MOD_NAME}_${VERSION}.zip"
