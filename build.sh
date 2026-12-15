@@ -22,6 +22,16 @@ mkdir -p "$DIST_DIR"
 
 echo "Building $ZIP_NAME from HEAD..."
 git archive --format=zip --prefix="${MOD_NAME}/" HEAD -o "$DIST_DIR/$ZIP_NAME"
+
+# The mod portal rejects zips with executable files. Keep dev tooling out with
+# export-ignore in .gitattributes.
+FORBIDDEN=$(unzip -Z1 "$DIST_DIR/$ZIP_NAME" | grep -iE '\.(exe|bat|cmd|ps1|sh|py|dll|vbs)$' || true)
+if [[ -n "$FORBIDDEN" ]]; then
+    rm "$DIST_DIR/$ZIP_NAME"
+    echo "Refusing to build: the mod portal rejects these files. Add them to .gitattributes as export-ignore:" >&2
+    echo "$FORBIDDEN" >&2
+    exit 1
+fi
 echo "Built: $DIST_DIR/$ZIP_NAME"
 
 if [[ "${1:-}" == "--install" ]]; then
