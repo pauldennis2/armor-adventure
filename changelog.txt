@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.1
+Date: 2026-12-15
+  Bugfixes:
+    - Fixed the game failing to load without Panglia ("technology with name
+      'personal-time-stopper' does not exist").
+---------------------------------------------------------------------------------------------------
 Version: 0.5.0
 Date: 2026-12-14
   Features:
