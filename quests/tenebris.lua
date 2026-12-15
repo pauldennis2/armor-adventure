@@ -28,14 +28,46 @@ local function wearing_goggles(player)
     return armor.grid.find(GOGGLES_EQUIP) ~= nil
 end
 
+-- The best quality among the goggles in the player's armor grid, or nil if none are worn.
+local function goggles_quality(player)
+    local inv   = player.get_inventory(defines.inventory.character_armor)
+    local armor = inv and inv[1]
+    if not (armor and armor.valid_for_read and armor.grid) then return nil end
+    local best
+    for _, eq in pairs(armor.grid.equipment) do
+        if eq.name == GOGGLES_EQUIP and (not best or eq.quality.level > best.level) then
+            best = eq.quality
+        end
+    end
+    return best
+end
+
+-- Every quality tier from normal up to `max` (following the quality `next` chain).
+local function tiers_up_to(max)
+    local tiers = {}
+    local q = prototypes.quality["normal"]
+    while q do
+        tiers[#tiers + 1] = q.name
+        if q.name == max.name or q.level >= max.level then break end
+        q = q.next
+    end
+    return tiers
+end
+
 -- Mined event for centipede-corpse (dispatched from quests.lua). Robot and script removals
 -- carry no player and no loot buffer.
+-- Drops 1-2 gems; each gem's quality is picked uniformly from normal up to the goggles'
+-- quality (not the usual quality-roll rules), so better goggles mean better gems.
 function tenebris.on_corpse_mined(event)
     if not (event.player_index and event.buffer) then return end
     local player = game.get_player(event.player_index)
-    if not (player and wearing_goggles(player)) then return end
+    local max_quality = player and goggles_quality(player)
+    if not max_quality then return end
 
-    event.buffer.insert({name = GEM, count = 1})
+    local tiers = tiers_up_to(max_quality)
+    for _ = 1, math.random(1, 2) do
+        event.buffer.insert({name = GEM, count = 1, quality = tiers[math.random(#tiers)]})
+    end
 
     local tech = player.force.technologies[GEM_TECH]
     if tech and not tech.researched then

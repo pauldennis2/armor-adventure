@@ -35,7 +35,7 @@ data:extend({
       {type = "item", name = "low-density-structure",           amount = 50},
       {type = "item", name = "tungsten-plate",                  amount = 200},
       {type = "item", name = "tungsten-carbide",                amount = 100},
-      {type = "item", name = "promethium-asteroid-chunk",       amount = 100},
+      {type = "item", name = "promethium-asteroid-chunk",       amount = 50},
     },
     results = {{type = "item", name = "promethium-armor-chassis", amount = 1}},
   },
@@ -253,7 +253,7 @@ data:extend({
     enabled          = false,
     energy_required  = 10,
     ingredients = {
-      {type = "item", name = "lightning-collector",   amount = 10},
+      {type = "item", name = "lightning-collector",   amount = 7},
       {type = "item", name = "steel-plate",           amount = 100},
       {type = "item", name = "processing-unit",       amount = 50},
       {type = "item", name = "low-density-structure", amount = 20},

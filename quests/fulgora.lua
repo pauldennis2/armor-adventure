@@ -12,11 +12,12 @@ local fulgora = {}
 local FUNNEL_NAME      = "massive-lightning-collector"
 local CRAFTER_NAME     = "massive-lightning-funnel-crafter"
 local TOKEN_NAME       = "lightning-charge-token"
--- Trigger at 99% of the 1000 GJ buffer, not exactly 1000 GJ. Strikes arrive in chunks of
--- 1000 MJ x efficiency (0.5, higher with quality) and we drain ~83 MJ/tick, so natural
--- charging can plateau just short of the exact cap while the GUI still shows "1 TJ".
-local THRESHOLD        = 990e9
-local DRAIN_RATE       = 5e9
+-- Trigger at 99% of the 777 GJ buffer (prototypes/entity.lua), not exactly 777 GJ. Strikes
+-- arrive in chunks of 1000 MJ x efficiency (0.77, higher with quality) and we drain ~33 MJ/tick,
+-- so natural charging can plateau just short of the exact cap while the GUI shows it as full.
+local BUFFER_SIZE      = 777e9
+local THRESHOLD        = 0.99 * BUFFER_SIZE
+local DRAIN_RATE       = 2e9
 local DRAIN_PER_TICK   = DRAIN_RATE / 60
 
 -- storage.funnels: keyed by funnel unit_number -> {funnel=, crafter=}.
@@ -186,8 +187,8 @@ end
 local function update_charge_panel(player, funnel)
     local frame = player.gui.relative[CHARGE_PANEL]
     if not (frame and frame.valid) then return end
-    local cap = funnel.electric_buffer_size or 1e12
-    if cap <= 0 then cap = 1e12 end
+    local cap = funnel.electric_buffer_size or BUFFER_SIZE
+    if cap <= 0 then cap = BUFFER_SIZE end
     local inner = frame.aa_inner
     if not (inner and inner.aa_quality) then frame.destroy(); return end
     local q = funnel.quality

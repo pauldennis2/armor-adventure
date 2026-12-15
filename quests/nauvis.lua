@@ -223,22 +223,25 @@ function nauvis.on_big_worm_died(entity)
     }
 end
 
+-- The shell comes from mining the remains (on_remains_mined), not a ground drop: a loose
+-- item hid under the remains sprite or got carried off by belts, and players missed it.
+-- The remains carry the Gigantoid's quality, which the shell inherits.
 function nauvis.on_gigantoid_died(entity)
-    local pos     = entity.position
-    local surface = entity.surface
-    local quality = entity.quality.name
-    surface.spill_item_stack{
-        position      = pos,
-        stack         = {name = "gigantic-chitinous-shell", count = 1, quality = quality},
-        enable_looted = true,
-    }
     common.spawn_quest_remains{
-        surface  = surface,
+        surface  = entity.surface,
         name     = "gigantoid-remains",
-        position = pos,
-        label    = "Survey the remains",
+        position = entity.position,
+        quality  = entity.quality.name,
+        label    = "Mine the remains",
     }
-    game.print("[color=yellow]The Gigantoid Spitter has fallen! Collect the Chitinous Shell, then mine its remains to complete the field survey.[/color]")
+    game.print("[color=yellow]The Gigantoid Spitter has fallen! Mine its remains to claim the Gigantic Chitinous Shell.[/color]")
+end
+
+-- Mined event for gigantoid-remains (dispatched from quests.lua). Only player mining has a
+-- loot buffer; the remains aren't deconstructable, so robots never mine them.
+function nauvis.on_remains_mined(event)
+    if not event.buffer then return end
+    event.buffer.insert({name = "gigantic-chitinous-shell", count = 1, quality = event.entity.quality.name})
 end
 
 function nauvis.on_tick_59()

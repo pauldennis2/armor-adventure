@@ -76,6 +76,7 @@ local goggles_recipe = {
     {type = "item", name = "night-vision-equipment", amount = 1},
     {type = "item", name = "bioluminescent-crystal", amount = 20},
     {type = "item", name = "luciferin",              amount = 50},
+    {type = "item", name = "advanced-circuit",       amount = 25},
   },
   results             = {{type = "item", name = "shadow-goggles", amount = 1}},
   castra_prime_ignore = true,  -- prototypes/recipe.lua's exclusion list runs before this file
@@ -110,6 +111,8 @@ local biobeacon_recipe = {
   ingredients = {
     {type = "item", name = "personal-beacon-equipment", amount = 1},
     {type = "item", name = "shadow-gem",                amount = 3},
+    {type = "item", name = "biobeacon",                 amount = 1},
+    {type = "item", name = "bioluminescent-crystal",    amount = 25},
   },
   results             = {{type = "item", name = "personal-biobeacon-equipment", amount = 1}},
   castra_prime_ignore = true,

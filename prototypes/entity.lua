@@ -192,7 +192,7 @@ local massive_lc = table.deepcopy(data.raw["lightning-attractor"]["lightning-col
 massive_lc.name                           = "massive-lightning-collector"
 massive_lc.minable                        = {mining_time = 0.5, result = "massive-lightning-collector"}
 massive_lc.max_health                     = 2000
-massive_lc.efficiency                     = 0.5  -- vanilla collector: 0.4. Quality scales this as usual.
+massive_lc.efficiency                     = 0.77 -- vanilla collector: 0.4. Quality scales this as usual.
 massive_lc.range_elongation               = 250.0
 massive_lc.collision_box                  = {{-1.7, -1.7}, {1.7, 1.7}}
 massive_lc.selection_box                  = {{-2, -2}, {2, 2}}
@@ -200,7 +200,7 @@ massive_lc.drawing_box_vertical_extension = 9.0
 massive_lc.lightning_strike_offset        = {0, -9.6}
 massive_lc.energy_source = {
     type                   = "electric",
-    buffer_capacity        = "1000GJ",
+    buffer_capacity        = "777GJ",   -- quests/fulgora.lua BUFFER_SIZE must match
     usage_priority         = "primary-output",
     output_flow_limit      = "0W",
     drain                  = "0W",
@@ -234,7 +234,7 @@ funnel_crafter.collision_mask             = {layers = {}}
 funnel_crafter.crafting_categories        = {"lightning-funnel-charging"}
 funnel_crafter.fixed_recipe               = "massive-lightning-funnel-gem"
 funnel_crafter.crafting_speed             = 1
-funnel_crafter.module_slots               = 4
+funnel_crafter.module_slots               = 7
 funnel_crafter.allowed_effects            = {"speed", "consumption", "pollution", "quality", "productivity"}
 funnel_crafter.energy_source              = {type = "void"}
 funnel_crafter.energy_usage               = "1kW"

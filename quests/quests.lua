@@ -215,6 +215,7 @@ local MINED_FILTER = {
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
     {filter = "name", name = "massive-lightning-collector"},
+    {filter = "name", name = "gigantoid-remains"},
 }
 if HAS_CASTRA then
     table.insert(MINED_FILTER, {filter = "name", name = "simulac-core-remains"})
@@ -243,6 +244,8 @@ local function on_entity_mined(event)
             end
             player.print({"armor-adventure.simulac-tap-filled"})
         end
+    elseif name == "gigantoid-remains" then
+        nauvis.on_remains_mined(event)
     elseif name == "centipede-corpse" and tenebris then
         tenebris.on_corpse_mined(event)
     elseif name == "ancient-rabbits-foote" then

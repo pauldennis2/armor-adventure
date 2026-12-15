@@ -217,7 +217,12 @@ script.on_event(defines.events.on_gui_click, function(event)
   quests.on_gui_click(game.players[event.player_index], event.element.name)
 end)
 
-script.on_event(defines.events.on_gui_closed, quests.on_gui_closed)
+script.on_event(defines.events.on_gui_closed, function(event)
+  if event.gui_type == defines.gui_type.entity and event.entity then
+    personal_beacon.on_gui_closed(game.players[event.player_index], event.entity)
+  end
+  quests.on_gui_closed(event)
+end)
 
 -- ─── World ───────────────────────────────────────────────────────────────────
 

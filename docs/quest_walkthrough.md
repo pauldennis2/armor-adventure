@@ -90,7 +90,7 @@ Note: Almost all planetary quests require or strongly encourage their components
 1. Research **Fulgora Climate Investigation**.
 2. Craft a **Massive Lightning Funnel**. A high-quality funnel will work much better for this quest.
 3. Place it on Fulgora **far from your base**. It draws in lightning from a wide area but does not connect to the power grid — the energy goes somewhere else. Having it near your base disrupts your power supply.
-4. Wait for the funnel to accumulate 1 TJ (1,000,000,000,000 J) of energy from lightning strikes. When this threshold is reached, it converts the stored energy into a **Charged Lightning Gem** that drops on the ground nearby.
+4. Wait for the funnel to accumulate 777 GJ of energy from lightning strikes. When this threshold is reached, it converts the stored energy into a **Charged Lightning Gem** that drops on the ground nearby.
 5. Craft a **Superconducting Telemetry Core** at the Armor Forging Station using the Charged Lightning Gem and other components.
 
 ---
