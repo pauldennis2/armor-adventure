@@ -1,4 +1,28 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 2026-12-14
+  Features:
+    - Tips and tricks now walk through every quest: Nauvis, Vulcanus, Gleba, Fulgora and Aquilo,
+      plus Castra, Moshine, Panglia and Tenebris when those mods are installed (exploration mode
+      off).
+  Changes:
+    - The Pocket Dimension and the Personal Fusion Roboport are hidden until they get quests of
+      their own. The personal robot stash is removed.
+    - The Gigantic Chitinous Shell now comes from mining the Gigantoid Spitter's remains, at its
+      quality, instead of dropping on the ground. It no longer matters who lands the killing blow.
+    - The personal beacon (and biobeacon) has no effect while it holds no modules, so an empty one
+      no longer weakens nearby beacons.
+    - Shadow gems: centipede remains give 1-2 gems, each of a random quality from normal up to
+      the Shadow Goggles' quality.
+    - The Promethium Armor Chassis needs 50 promethium asteroid chunks (was 100).
+    - Massive Lightning Funnel: costs 7 lightning collectors (was 10), stores 777 GJ (was 1 TJ),
+      has 7 module slots (was 4), drains 2 GJ/s (was 5) and has 77% base efficiency (was 50%).
+    - The Personal Biobeacon recipe also needs a biobeacon and 25 bioluminescent crystals; the
+      Shadow Goggles recipe also needs 25 advanced circuits.
+  Locale:
+    - Corrected several item, entity and technology descriptions. The Time Stopper's key is
+      shown as currently bound instead of always Alt+T.
+---------------------------------------------------------------------------------------------------
 Version: 0.4.0
 Date: 2026-12-14
   Major Features:

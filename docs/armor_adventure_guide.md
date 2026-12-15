@@ -26,7 +26,7 @@ The five planetary investigations run in parallel and can be completed in any or
 
 ## The Promethium Armor
 
-The Promethium Armor is a 12×14 equipment grid mech suit with enhanced resistances and laser shielding. It retains the free-flight capability of the standard mech armor. The five planet components can be slotted directly into the grid as passive 1×1 modules, and the Armor Forging Station itself can be packed into a 2×2 slot as a mobile crafting node (requires the Packable Forge technology).
+The Promethium Armor is a 12×12 equipment grid mech suit with enhanced resistances and laser shielding. It retains the free-flight capability of the standard mech armor. The five planet components can be slotted into any armor's grid as passive 1×1 modules for carrying, and the Armor Forging Station itself can be packed into a 2×2 slot of any armor as a mobile crafting node (requires the Packable Forge technology).
 
 ---
 
@@ -35,11 +35,11 @@ The Promethium Armor is a 12×14 equipment grid mech suit with enhanced resistan
 Several equipment technologies unlock after the armor is forged. Most require continued field work on advanced planets:
 
 - **Regenerative Plating** — An integrated energy shield built into the chassis.
+- **Personal Beacon** — A full beacon in the armor grid; machines near you receive its module effects.
 - **Personal Tesla Turret** — A miniaturized tesla turret that chains electric beams across nearby enemies. Requires Moshine data research.
 - **Personal Time Stopper** — A time distortion device that dramatically alters local time flow on activation. Requires Panglia field research.
-- **Personal Combat Roboport** — Deploys combat drones on demand. Requires Castra field research.
-- **Pocket Dimension** — Folds a private surface into the armor. Available after forging the armor.
-- **Personal Warp Pylon** — Connects the armor to the Rabbasca warp network. Requires Rabbasca research.
+- **Personal Combat Roboport** — Automatically deploys combat drones when enemies come near. Requires Castra field research.
+- **Personal Biobeacon** — A personal beacon that also takes productivity modules. Requires Tenebris field research.
 
 ---
 
@@ -50,7 +50,7 @@ Armor Adventure is designed to stand alone but gains additional content when pla
 - **Moshine** — Adds data research chains that gate the Personal Tesla Turret and Vortex Data Card.
 - **Panglia Planet** — Adds the Time Fracking quest chain, yielding the Personal Time Stopper.
 - **Castra Prime** — Adds the SIMULAC Commander encounter chain and Personal Combat Roboport.
-- **Planet Rabbasca** — Adds warp network integration and the Personal Warp Pylon.
+- **Tenebris Prime** — Adds Shadow Goggles and the shadow gem hunt, yielding the Personal Biobeacon.
 
 ---
 

@@ -3,7 +3,6 @@
 Welcome to Armor Adventure. This mod adds a new upgraded version of the mech armor to the game, assembled through an epic "quest" that will require you to visit all five base planets and complete various tasks.
 
 The true power of the armor will only become apparent with additional planet mods installed. Right now there are tie-ins with the following:
- - Rabbasca
  - Castra Prime
  - Moshine
  - Panglia

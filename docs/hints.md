@@ -36,7 +36,7 @@ The pentapods have more potential than as enemies. There are tools available tha
 
 ## Fulgora
 
-Fulgora has more lightning than it knows what to do with. There's a way to capture far more of it than the standard accumulator — but the energy doesn't go to your grid. Place whatever you build far from your base, and give it time. Don't stand too close when it discharges.
+Fulgora has more lightning than it knows what to do with. There's a way to capture far more of it than the standard lightning collector — but the energy doesn't go to your grid. Place whatever you build far from your base, and give it time.
 
 ---
 
@@ -76,7 +76,7 @@ Castra doesn't reward passive observation. Make yourself a thorn in someone's si
 
 Trains can carry more than cargo. The direction a train travels around a loop says something. If a machine is positioned correctly relative to a loop, it can pick up on that information. Getting the right data out requires the right recipe in the right machine in the right place.
 
-The Personal Tesla Turret research is expensive by conventional standards. It uses a different kind of currency.
+The research that starts this chain is expensive by conventional standards. It uses a different kind of currency.
 
 ---
 
