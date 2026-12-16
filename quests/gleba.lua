@@ -1,5 +1,7 @@
 -- Quest: Gleba (Mind Control, Harvester, Personal Tesla Turret)
 
+local promethium_spider = require("equipment.promethium_spider")
+
 local gleba = {}
 
 local HARVESTER_RANGE  = 10
@@ -28,31 +30,44 @@ local TESLA_CHAIN_DAMAGE = {
     legendary = 75,
 }
 
-local function get_tesla_player_and_quality(event)
-    local function check(player)
+local TESLA_TURRETS = {
+    ["personal-tesla-turret"]             = true,
+    ["personal-tesla-turret-intensified"] = true,
+}
+
+local function grid_tesla_quality(grid)
+    if not grid then return nil end
+    for _, eq in ipairs(grid.equipment) do
+        if TESLA_TURRETS[eq.name] then return eq.quality.name end
+    end
+end
+
+-- Who fired the turret: returns the force, the entity credited with the damage (a
+-- character or a Promethium Spidertron) and the turret's quality, or nil.
+local function get_tesla_source(event)
+    local function check_player(player)
         if not (player and player.character and player.character.valid) then return end
         local inv = player.get_inventory(defines.inventory.character_armor)
-        if not inv then return end
-        local item = inv[1]
-        if not (item and item.valid_for_read and item.grid) then return end
-        for _, eq in ipairs(item.grid.equipment) do
-            if eq.name == "personal-tesla-turret" or eq.name == "personal-tesla-turret-intensified" then
-                return player, eq.quality.name
-            end
+        local item = inv and inv[1]
+        if not (item and item.valid_for_read) then return end
+        local q = grid_tesla_quality(item.grid)
+        if q then return player.force, player.character, q end
+    end
+    local function check_entity(entity)
+        if not (entity and entity.valid) then return end
+        if entity.type == "character" then return check_player(entity.player) end
+        if entity.name == promethium_spider.NAME then
+            local q = grid_tesla_quality(entity.grid)
+            if q then return entity.force, entity, q end
         end
     end
-    local p, q
-    if event.cause and event.cause.valid and event.cause.type == "character" then
-        p, q = check(event.cause.player)
-        if p then return p, q end
-    end
-    if event.source_entity and event.source_entity.valid and event.source_entity.type == "character" then
-        p, q = check(event.source_entity.player)
-        if p then return p, q end
-    end
+    local f, c, q = check_entity(event.cause)
+    if f then return f, c, q end
+    f, c, q = check_entity(event.source_entity)
+    if f then return f, c, q end
     for _, player in pairs(game.connected_players) do
-        p, q = check(player)
-        if p then return p, q end
+        f, c, q = check_player(player)
+        if f then return f, c, q end
     end
 end
 
@@ -94,11 +109,10 @@ function gleba.on_script_trigger_effect(event)
     elseif id == "personal-tesla-turret-hit" or id == "personal-tesla-turret-chain-hit" then
         local target = event.target_entity
         if not (target and target.valid) then return end
-        local player, quality = get_tesla_player_and_quality(event)
-        if not player then return end
-        quality = quality or "normal"
+        local force, cause, quality = get_tesla_source(event)
+        if not force then return end
         local dmg_table = (id == "personal-tesla-turret-hit") and TESLA_PRIMARY_DAMAGE or TESLA_CHAIN_DAMAGE
-        target.damage(dmg_table[quality] or dmg_table.normal, player.force, "electric", player.character)
+        target.damage(dmg_table[quality] or dmg_table.normal, force, "electric", cause)
     end
 end
 

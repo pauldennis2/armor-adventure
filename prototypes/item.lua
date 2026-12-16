@@ -162,12 +162,11 @@ data:extend({
     order      = "z[demolisher-heart-fragment-b]",
     stack_size = 50,
   },
-  -- Pocket dimension quest material. PLACEHOLDER icon: tinted vanilla promethium chunk
-  -- until a custom one exists.
+  -- Promethium Core and Pocket Dimension Generator material. PLACEHOLDER icon: tinted
+  -- vanilla promethium chunk until a custom one exists.
   {
     type       = "item",
     name       = "promethium-dust",
-    hidden     = true,  -- WIP
     icons      = {{icon = "__space-age__/graphics/icons/promethium-asteroid-chunk.png", tint = {r = 0.6, g = 0.45, b = 0.9, a = 1}}},
     subgroup   = "armor-adventure-materials",
     order      = "z[promethium-dust]",

@@ -3,6 +3,7 @@
 
 local armor           = require("lib.armor")
 local promethium_core = require("equipment.promethium_core")
+local promethium_spider = require("equipment.promethium_spider")
 
 local M = {}
 
@@ -113,63 +114,84 @@ local ROBOPORT_STATS = {
 -- A worn Promethium Core deploys 50% more drones, rounded up (legendary: 7 -> 11).
 local CORE_DRONE_FACTOR = 1.5
 
-local function spawn_bots(player, bot_name, quality_name)
-  local surface = player.surface
-  local stats   = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
-  local count   = stats.count
-  if promethium_core.boosts(player, prototypes.quality[quality_name]) then count = math.ceil(count * CORE_DRONE_FACTOR) end
+-- owner: the entity the drones follow (a character, or the spider when nobody drives it).
+-- A spider as owner is untested: if the engine refuses it, the drones fight unowned.
+local function spawn_bots(host, owner, bot_name, quality_name, count)
+  local stats = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
   for _ = 1, count do
     local pos = {
-      x = player.position.x + math.random(-2, 2),
-      y = player.position.y + math.random(-2, 2),
+      x = host.position.x + math.random(-2, 2),
+      y = host.position.y + math.random(-2, 2),
     }
-    local robot = surface.create_entity({
-      name = bot_name, position = pos, force = player.force, quality = quality_name,
+    local robot = host.surface.create_entity({
+      name = bot_name, position = pos, force = host.force, quality = quality_name,
     })
     if robot and robot.valid then
       robot.time_to_live = stats.duration
-      robot.combat_robot_owner = player.character
+      if owner and owner.valid then pcall(function() robot.combat_robot_owner = owner end) end
     end
   end
 end
 
--- Poll frequently so the roboport reacts quickly; cooldown is tracked in storage.
-function M.on_tick_30()
+-- One grid's combat roboports: deploy drones when an enemy is in range, then cool down.
+-- next_check: equipment name -> tick of its next check. boosts(quality): Promethium Core.
+local function run_roboports(grid, host, owner, next_check, boosts)
   local tick = game.tick
-  for _, player in pairs(game.players) do
-    if not player.character then goto continue end
-    if not armor.has_tech(player, COMBAT_ROBOPORT_TECH) then goto continue end
-
-    local grid = armor.worn_grid(player)
-    if not grid then goto continue end
-
-    local next_check = storage.roboport_cooldowns[player.index]
-    if not next_check then goto continue end
-
-    for _, equipment in pairs(grid.equipment) do
-      local bot_name = COMBAT_ROBOPORT_BOTS[equipment.name]
-      if not bot_name then goto next_eq end
-
-      if tick < (next_check[equipment.name] or 0) then goto next_eq end
-
+  for _, equipment in pairs(grid.equipment) do
+    local bot_name = COMBAT_ROBOPORT_BOTS[equipment.name]
+    if bot_name and tick >= (next_check[equipment.name] or 0) then
       local quality_name  = equipment.quality.name
       local stats         = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
-      local nearest_enemy = player.surface.find_nearest_enemy({
-        position     = player.position,
+      local nearest_enemy = host.surface.find_nearest_enemy({
+        position     = host.position,
         max_distance = stats.range,
-        force        = player.force,
+        force        = host.force,
       })
       if nearest_enemy then
-        spawn_bots(player, bot_name, quality_name)
+        local count = stats.count
+        if boosts and boosts(equipment.quality) then count = math.ceil(count * CORE_DRONE_FACTOR) end
+        spawn_bots(host, owner, bot_name, quality_name, count)
         next_check[equipment.name] = tick + ROBOPORT_COOLDOWN_TICKS
       else
         next_check[equipment.name] = tick + ROBOPORT_RETRY_TICKS
       end
-
-      ::next_eq::
     end
+  end
+end
 
-    ::continue::
+-- Driver's character if someone drives the spider, else the spider itself.
+local function spider_drone_owner(spider)
+  local driver = spider.get_driver()
+  if driver and driver.object_name == "LuaPlayer" then driver = driver.character end
+  if driver and driver.valid and driver.type == "character" then return driver end
+  return spider
+end
+
+-- Poll frequently so the roboport reacts quickly; cooldown is tracked in storage.
+-- Spiders: one pass over the (tiny) Promethium Spidertron registry.
+function M.on_tick_30()
+  for _, player in pairs(game.players) do
+    local character = player.character
+    if character and armor.has_tech(player, COMBAT_ROBOPORT_TECH) then
+      local grid       = armor.worn_grid(player)
+      local next_check = storage.roboport_cooldowns[player.index]
+      if grid and next_check then
+        run_roboports(grid, character, character, next_check, function(quality)
+          return promethium_core.boosts(player, quality)
+        end)
+      end
+    end
+  end
+
+  for _, spider in ipairs(promethium_spider.all()) do
+    local tech = spider.force.technologies[COMBAT_ROBOPORT_TECH]
+    if spider.grid and tech and tech.researched then
+      storage.spider_roboport_cooldowns = storage.spider_roboport_cooldowns or {}
+      local cooldowns  = storage.spider_roboport_cooldowns
+      local next_check = cooldowns[spider.unit_number] or {}
+      cooldowns[spider.unit_number] = next_check
+      run_roboports(spider.grid, spider, spider_drone_owner(spider), next_check, nil)
+    end
   end
 end
 

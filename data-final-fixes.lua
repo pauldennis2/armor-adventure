@@ -380,7 +380,7 @@ if mods["planet-rabbasca"] and require("__armor-adventure__.features").rabbasca 
   end
 end
 
--- ── CC Reducer (equipment/cc_reducer.lua) ────────────────────────────────────────────────
+-- ── Resistance Field Generator (equipment/resistance_field_generator.lua) ─────────────────
 -- CC sticker = slows movement (any movement modifier below 1) and deals no damage over
 -- time; fire is left out so flamethrowers don't raise a script event per burning biter.
 -- Every create-sticker effect that applies one gets trigger_created_entity = true, which
@@ -411,7 +411,7 @@ do
   end
   for _, prototypes_of_type in pairs(data.raw) do walk(prototypes_of_type) end
 
-  -- Weakened copies, "<sticker>-cc-reduced-<pct>", one per reduction the reducer can give
+  -- Weakened copies, "<sticker>-cc-reduced-<pct>", one per reduction the generator can give
   -- (10–50% by quality, +20 with a Promethium Core). Reducing a slow by r maps a movement
   -- modifier m to 1 - (1 - m)(1 - r); that is linear in m, so from/to stickers that fade
   -- linearly stay exact. A stun (m = 0) becomes a slow of strength 1 - r.

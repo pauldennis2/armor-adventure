@@ -22,6 +22,7 @@ local moshine  = HAS_MOSHINE  and require("quests.moshine")  or nil
 local panglia  = HAS_PANGLIA  and require("quests.panglia")  or nil
 local rabbasca = HAS_RABBASCA and require("quests.rabbasca") or nil
 local tenebris = HAS_TENEBRIS and require("quests.tenebris") or nil
+local promethium_spider = require("equipment.promethium_spider")
 
 local M = {}
 
@@ -179,13 +180,15 @@ local BUILT_FILTER = {
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
     {filter = "name", name = "massive-lightning-collector"},
+    {filter = "name", name = promethium_spider.NAME},  -- not a quest: equipment registry
 }
 if HAS_RABBASCA then
     table.insert(BUILT_FILTER, {filter = "name", name = "vault-entry-portal"})
 end
 local function on_entity_built(event)
     local name = event.entity.name
-    if     name == "harvester"             then gleba.register_harvester(event.entity)
+    if     name == promethium_spider.NAME  then promethium_spider.on_grid_changed(event.entity)
+    elseif name == "harvester"             then gleba.register_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.register_emitter(event.entity, event.player_index)
     elseif name == "aquilo-elevator-shaft" then aquilo.register_elevator(event.entity); refresh()
     elseif name == "massive-lightning-collector" then fulgora.register(event.entity)

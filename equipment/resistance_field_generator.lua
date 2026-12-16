@@ -1,7 +1,7 @@
--- CC Reducer (prototypes: prototypes/cc_reducer.lua).
+-- Resistance Field Generator, "the Juggernaut" (prototypes: prototypes/resistance_field_generator.lua).
 --
 -- Weakens crowd-control stickers on the wearer: a slow is made 10/20/30/40/50% weaker by
--- quality, +20 points with a Promethium Core of the reducer's quality or better. Duration
+-- quality, +20 points with a Promethium Core of the generator's quality or better. Duration
 -- is unchanged. A stun becomes a heavy slow.
 --
 -- Event-driven, no polling: data-final-fixes.lua sets trigger_created_entity on every
@@ -21,7 +21,7 @@ local promethium_core = require("equipment.promethium_core")
 
 local M = {}
 
-M.EQUIP = "cc-reducer-equipment"
+M.EQUIP = "resistance-field-generator-equipment"
 
 -- Percent weaker, by quality level (legendary is level 5; nothing uses level 4 in Space Age).
 local REDUCTION  = {[0] = 10, [1] = 20, [2] = 30, [3] = 40}

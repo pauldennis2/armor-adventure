@@ -137,8 +137,11 @@ data:extend({
       time = 60,
     },
     effects = {
-      {type = "unlock-recipe", recipe = "pocket-dimension-generator"},
       {type = "unlock-recipe", recipe = "promethium-dust"},
+      {type = "unlock-recipe", recipe = "void-energy"},
+      {type = "unlock-recipe", recipe = "void-dust"},
+      {type = "unlock-recipe", recipe = "dimensional-matrix"},
+      {type = "unlock-recipe", recipe = "pocket-dimension-generator"},
     },
   },
   {

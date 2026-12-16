@@ -146,6 +146,8 @@ $Info[$ModName] = Get-Required $TestInfo.dependencies
 
 $RealList = (Get-Content "$UserMods\mod-list.json" -Raw | ConvertFrom-Json).mods
 $Enabled  = @($RealList | Where-Object { $_.enabled } | ForEach-Object { $_.name })
+$Pinned   = @{}   # mod name -> version pinned in the real mod list
+foreach ($m in $RealList) { if ($m.version -and $m.name -ne $ModName) { $Pinned[$m.name] = $m.version } }
 if ($Enabled -notcontains $ModName) { $Enabled += $ModName }
 
 # ─── Configurations ─────────────────────────────────────────────────────────────
@@ -241,7 +243,12 @@ foreach ($name in $Configs.Keys) {
   $i++
   Write-Host ("[{0}/{1}] {2} ... " -f $i, $Configs.Count, $name) -NoNewline
   $on = $Configs[$name]
-  $list = @{ mods = @($AllNames | ForEach-Object { @{ name = $_; enabled = ($on -contains $_) } }) }
+  # Keep version pins from the real mod list, or Factorio loads the newest installed zip.
+  $list = @{ mods = @($AllNames | ForEach-Object {
+    $entry = @{ name = $_; enabled = ($on -contains $_) }
+    if ($Pinned.ContainsKey($_)) { $entry.version = $Pinned[$_] }
+    $entry
+  }) }
   [IO.File]::WriteAllText("$Mods\mod-list.json", ($list | ConvertTo-Json -Depth 4))
   $save = "$WorkDir\$name.zip"
   $r = Invoke-Factorio $name "create" @("--create", $save)

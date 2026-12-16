@@ -11,11 +11,15 @@
 --   * Personal Fusion Roboport (Vesta): twice the bots. Script hands out the bots; the
 --     "-intensified" copy below doubles the robot limit so they can all fly.
 -- The intensified copies take out as the normal item, so the swap never shows in inventory.
--- Costs are placeholders.
+--
+-- Crafting chain: promethium chunk -> promethium dust (crusher) -> superheated promethium
+-- slurry (foundry, with lava) -> core (forging station, with chunks and a cryo core).
 
 local MK2_CATEGORY = {"armor-adventure-mk2"}
 local EQUIP        = "promethium-core-equipment"
 local ICON         = "__armor-adventure__/graphics/icons/promethium-core-256.png"
+local SLURRY       = "superheated-promethium-slurry"
+local SLURRY_TINT  = {r = 0.75, g = 0.45, b = 1, a = 1}  -- placeholder: purple lava
 
 -- Tesla turret firing rate +50%: cooldown / 1.5.
 local TESLA_RATE_FACTOR = 1.5
@@ -43,6 +47,33 @@ end
 
 data:extend({
   {
+    type             = "fluid",
+    name             = SLURRY,
+    icons            = {{icon = "__space-age__/graphics/icons/fluid/lava.png", tint = SLURRY_TINT}},
+    subgroup         = "armor-adventure-materials",
+    order            = "z[superheated-promethium-slurry]",
+    default_temperature = 1500,
+    base_color       = {r = 0.55, g = 0.2, b = 0.8},
+    flow_color       = {r = 0.85, g = 0.55, b = 1},
+    auto_barrel      = false,  -- like molten metals: made and used where the lava is
+  },
+  {
+    type               = "recipe",
+    name               = SLURRY,
+    enabled            = false,
+    energy_required    = 5,
+    categories         = {"metallurgy"},  -- foundry
+    subgroup           = "armor-adventure-materials",
+    order              = "z[superheated-promethium-slurry]",
+    allow_productivity = true,
+    ingredients = {
+      {type = "item",  name = "promethium-dust", amount = 5},
+      {type = "fluid", name = "lava",            amount = 500},
+    },
+    results             = {{type = "fluid", name = SLURRY, amount = 50}},
+    castra_prime_ignore = true,
+  },
+  {
     type        = "inventory-bonus-equipment",  -- inert: all behaviour is in script
     name        = EQUIP,
     take_result = EQUIP,
@@ -67,10 +98,10 @@ data:extend({
     enabled         = false,
     energy_required = 30,
     categories      = {"armor-forging"},
-    ingredients = {  -- placeholder cost
-      {type = "item", name = "promethium-asteroid-chunk", amount = 100},
-      {type = "item", name = "quantum-processor",         amount = 50},
-      {type = "item", name = "fusion-power-cell",         amount = 20},
+    ingredients = {
+      {type = "item",  name = "promethium-asteroid-chunk", amount = 10},
+      {type = "item",  name = "cryo-core",                 amount = 1},
+      {type = "fluid", name = SLURRY,                      amount = 250},
     },
     results             = {{type = "item", name = EQUIP, amount = 1}},
     castra_prime_ignore = true,  -- prototypes/recipe.lua's exclusion list runs before this file
@@ -81,8 +112,8 @@ data:extend({
     icon          = ICON,
     icon_size     = 256,
     prerequisites = {"forge-promethium-armor"},
-    unit = {  -- placeholder cost: 10k of every Space Age science pack
-      count = 10000,
+    unit = {  -- 25k of every Space Age science pack
+      count = 25000,
       ingredients = {
         {"automation-science-pack",      1},
         {"logistic-science-pack",        1},
@@ -99,6 +130,10 @@ data:extend({
       },
       time = 60,
     },
-    effects = {{type = "unlock-recipe", recipe = EQUIP}},
+    effects = {
+      {type = "unlock-recipe", recipe = "promethium-dust"},
+      {type = "unlock-recipe", recipe = SLURRY},
+      {type = "unlock-recipe", recipe = EQUIP},
+    },
   },
 })

@@ -82,11 +82,11 @@ data:extend({
     ingredients         = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1}},
     results             = {{type = "item", name = "demolisher-heart-fragment-large", amount = 1, independent_probability = 0.25}},
   },
-  -- Pocket dimension quest: crush a promethium chunk into dust (crusher only).
+  -- Crush a promethium chunk into dust (crusher only). Feeds the Promethium Core's slurry
+  -- and the Pocket Dimension Generator's void dust.
   {
     type                = "recipe",
     name                = "promethium-dust",
-    hidden              = true,  -- WIP
     categories          = {"crushing"},
     subgroup            = "armor-adventure-materials",
     order               = "z[promethium-dust]",
@@ -161,8 +161,11 @@ data:extend({
     energy_required = 10,
     categories      = {"armor-forging"},
     ingredients = {
-      {type = "item", name = "fusion-reactor-equipment", amount = 1},
-      {type = "item", name = "steel-plate",              amount = 5},
+      {type = "item", name = "dimensional-matrix",       amount = 16},
+      {type = "item", name = "fusion-reactor-equipment", amount = 2},
+      {type = "item", name = "productivity-module-3",    amount = 5},
+      {type = "item", name = "speed-module-3",           amount = 5},
+      {type = "item", name = "efficiency-module-3",      amount = 5},
     },
     results = {{type = "item", name = "pocket-dimension-generator", amount = 1}},
   },

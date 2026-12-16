@@ -33,7 +33,7 @@ local UNIQUE_EQUIPMENT = {
   ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
   ["promethium-core-equipment"]           = "promethium-core",
   ["gadget-belt-equipment"]               = "gadget-belt",
-  ["cc-reducer-equipment"]                = "cc-reducer",
+  ["resistance-field-generator-equipment"] = "resistance-field-generator",
   ["personal-radiative-heater-equipment"] = "personal-radiative-heater",  -- Cerys only
   -- Promethium Core's swapped-in copies count as the equipment they replace.
   ["personal-tesla-turret-intensified"]              = "personal-tesla-turret",
@@ -60,7 +60,7 @@ local UNIQUE_GROUP_LABEL = {
   ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
   ["promethium-core"]             = {"item-name.promethium-core-equipment"},
   ["gadget-belt"]                 = {"item-name.gadget-belt-equipment"},
-  ["cc-reducer"]                  = {"item-name.cc-reducer-equipment"},
+  ["resistance-field-generator"]  = {"item-name.resistance-field-generator-equipment"},
   ["personal-radiative-heater"]   = {"item-name.personal-radiative-heater-equipment"},
 }
 
@@ -74,14 +74,26 @@ local function quality_gated(eq_name)
   return UNIQUE_EQUIPMENT[eq_name] ~= nil and not QUALITY_GATE_EXEMPT[eq_name]
 end
 
--- Take the just-inserted equipment back out and hand it to the player.
+-- Take the just-inserted equipment back out and hand it to the player wearing the grid.
+-- A grid nobody wears (a Promethium Spidertron's, armor in a chest or the main inventory)
+-- gives it back to the entity holding the grid, or spills it there: never deleted.
 local function reject(event, grid, player, message)
   local quality = event.equipment.quality
   local taken   = grid.take({equipment = event.equipment})
-  if player and taken then
-    player.insert({name = taken.name, count = 1, quality = quality.name})
+  if not taken then return end
+  local stack = {name = taken.name, count = 1, quality = quality.name}
+  if player then
+    player.insert(stack)
     player.print(message)
+    return
   end
+  local owner = grid.entity_owner
+  if not (owner and owner.valid) then return end
+  if owner.insert(stack) == 0 then
+    owner.surface.spill_item_stack({position = owner.position, stack = stack})
+  end
+  local to = owner.type == "character" and owner.player or owner.last_user
+  if to and to.valid and to.connected then to.print(message) end
 end
 
 -- Returns true if the inserted equipment broke a rule and was taken back out.
@@ -158,28 +170,34 @@ function M.enforce_quality_gates_all_players()
   end
 end
 
--- Promethium-only equipment hint. Grids that don't accept the armor-adventure-mk2
--- category (e.g. the regular mech armor) refuse this equipment at the engine level, and
--- Factorio raises no event for a refused placement. So instead: when a player picks up
--- Promethium-only equipment while such a grid is on screen, print a (throttled) hint.
-local MK2_EQUIP_CATEGORY   = "armor-adventure-mk2"
-local EQUIP_HINT_COOLDOWN  = 30 * 60   -- ticks between hints per player
-local mk2_only_item_cache  = {}        -- item name -> bool (derived from prototypes; deterministic)
+-- Promethium-only equipment hint. Grids that don't accept the item's categories (e.g. the
+-- regular mech armor) refuse this equipment at the engine level, and Factorio raises no
+-- event for a refused placement. So instead: when a player picks up equipment that only
+-- fits our grids while a grid that refuses it is on screen, print a (throttled) hint.
+-- Our categories: armor-adventure-mk2 (Promethium Armor) and armor-adventure-spider
+-- (the whitelist for the Promethium Spidertron, which only whitelisted pieces carry).
+local MK2_EQUIP_CATEGORY    = "armor-adventure-mk2"
+local SPIDER_EQUIP_CATEGORY = "armor-adventure-spider"
+local EQUIP_HINT_COOLDOWN   = 30 * 60   -- ticks between hints per player
+local our_only_item_cache   = {}        -- item name -> categories table or false (deterministic)
 
-local function is_mk2_only_item(item_name)
-  local cached = mk2_only_item_cache[item_name]
+-- The equipment's categories as a set, if all of them are ours; otherwise false.
+local function our_only_categories(item_name)
+  local cached = our_only_item_cache[item_name]
   if cached ~= nil then return cached end
   local result = false
   local item = prototypes.item[item_name]
   local eq   = item and item.place_as_equipment_result
   if eq then
-    local has_mk2, has_other = false, false
+    local cats, has_mk2, has_other = {}, false, false
     for _, cat in pairs(eq.equipment_categories) do
-      if cat == MK2_EQUIP_CATEGORY then has_mk2 = true else has_other = true end
+      cats[cat] = true
+      if cat == MK2_EQUIP_CATEGORY then has_mk2 = true
+      elseif cat ~= SPIDER_EQUIP_CATEGORY then has_other = true end
     end
-    result = has_mk2 and not has_other
+    if has_mk2 and not has_other then result = cats end
   end
-  mk2_only_item_cache[item_name] = result
+  our_only_item_cache[item_name] = result
   return result
 end
 
@@ -197,9 +215,9 @@ local function get_visible_grid(player)
   return armor.worn_grid(player)
 end
 
-local function grid_accepts_mk2(grid)
+local function grid_accepts_any(grid, cats)
   for _, cat in pairs(grid.prototype.equipment_categories) do
-    if cat == MK2_EQUIP_CATEGORY then return true end
+    if cats[cat] then return true end
   end
   return false
 end
@@ -208,19 +226,22 @@ function M.on_cursor_stack_changed(event)
   local player = game.get_player(event.player_index)
   if not player then return end
   local stack = player.cursor_stack
-  if not (stack and stack.valid_for_read and is_mk2_only_item(stack.name)) then return end
+  local cats = stack and stack.valid_for_read and our_only_categories(stack.name)
+  if not cats then return end
   local grid = get_visible_grid(player)
   -- TEMP DIAGNOSTIC (remove once the hint is confirmed working in-game): log-file only.
   local gui_name = "?"
   for k, v in pairs(defines.gui_type) do if v == player.opened_gui_type then gui_name = k end end
   log("[aa-debug] equip hint: item=" .. stack.name .. " gui=" .. gui_name
       .. " grid=" .. (grid and serpent.line(grid.prototype.equipment_categories) or "nil"))
-  if not grid or grid_accepts_mk2(grid) then return end
+  if not grid or grid_accepts_any(grid, cats) then return end
   storage.equip_hint_tick = storage.equip_hint_tick or {}
   local last = storage.equip_hint_tick[player.index]
   if last and game.tick - last < EQUIP_HINT_COOLDOWN then return end
   storage.equip_hint_tick[player.index] = game.tick
-  player.print({"armor-adventure.promethium-only-equipment", "[item=" .. stack.name .. "]", stack.prototype.localised_name})
+  local key = cats[SPIDER_EQUIP_CATEGORY] and "armor-adventure.promethium-or-spider-equipment"
+                                           or "armor-adventure.promethium-only-equipment"
+  player.print({key, "[item=" .. stack.name .. "]", stack.prototype.localised_name})
 end
 
 return M

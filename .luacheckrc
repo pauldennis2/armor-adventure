@@ -12,11 +12,12 @@ read_globals = {
   string = {fields = {"split"}},
 }
 
--- Data stage (data*.lua, prototypes/). kg/tons come from the base game's lualib;
--- Rabbasca and PlanetsLib are globals set by those mods.
+-- Data stage (data*.lua, prototypes/). kg/tons come from the base game's lualib,
+-- create_spidertron from base's entities.lua; Rabbasca and PlanetsLib are globals set by
+-- those mods.
 local data_stage = {
   globals      = {"data"},
-  read_globals = {"kg", "tons", "Rabbasca", "PlanetsLib"},
+  read_globals = {"kg", "tons", "create_spidertron", "Rabbasca", "PlanetsLib"},
 }
 files["data.lua"]             = data_stage
 files["data-updates.lua"]     = data_stage

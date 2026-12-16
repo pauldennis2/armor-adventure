@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+  Features:
+    - Resistance Field Generator, "the Juggernaut": equipment for the Promethium Armor that
+      weakens slows and stuns on the wearer, more so at higher quality. Built around a demolisher
+      heart.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.1
 Date: 2026-12-15
   Bugfixes:

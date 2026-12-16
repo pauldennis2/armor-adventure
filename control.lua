@@ -10,6 +10,8 @@
 --   quests/quests.lua:            on_nth_tick 1, 3, 20, 59, 3600; built, mined, died,
 --                                 script trigger effects, funnel inputs, on_load
 --   equipment/fusion_roboport.lua: on_pre_player_died
+-- quests/quests.lua's built dispatch also registers Promethium Spidertrons
+-- (equipment/promethium_spider.lua), since built events can only have one handler.
 
 local quests          = require("quests.quests")
 local exploration     = require("lib.exploration")
@@ -25,7 +27,9 @@ local fusion_roboport = require("equipment.fusion_roboport")
 local promethium_core = require("equipment.promethium_core")
 local gadget_belt     = require("equipment.gadget_belt")
 local radiative_heater = require("equipment.radiative_heater")
-local cc_reducer      = require("equipment.cc_reducer")
+local resistance_field_generator = require("equipment.resistance_field_generator")
+local promethium_spider = require("equipment.promethium_spider")
+local void_exposure   = require("equipment.void_exposure")
 local armor           = require("lib.armor")
 
 -- ─── Storage ─────────────────────────────────────────────────────────────────
@@ -85,6 +89,7 @@ script.on_configuration_changed(function()
     radiative_heater.sync(player)
   end
   rules.enforce_quality_gates_all_players()
+  promethium_spider.rescan()
   exploration.reveal_all_forces()
   time_stopper.redraw_all()
   quests.on_configuration_changed()
@@ -193,6 +198,8 @@ script.on_event(defines.events.on_equipment_inserted, function(event)
   if rules.check_inserted(event) then return end
   sync_core_grid(name, grid)
   equipment_sync(name, armor.find_player_for_grid(grid))
+  local spider = promethium_spider.owner(grid)
+  if spider then promethium_spider.on_grid_changed(spider) end
 end)
 
 script.on_event(defines.events.on_equipment_removed, function(event)
@@ -200,6 +207,8 @@ script.on_event(defines.events.on_equipment_removed, function(event)
   local name = type(eq) == "string" and eq or eq.name
   sync_core_grid(name, event.grid)
   equipment_sync(name, armor.find_player_for_grid(event.grid))
+  local spider = promethium_spider.owner(event.grid)
+  if spider then promethium_spider.on_grid_changed(spider) end
 end)
 
 script.on_event(defines.events.on_player_cursor_stack_changed, rules.on_cursor_stack_changed)
@@ -271,8 +280,9 @@ script.on_nth_tick(60, function()
   mk2_perks.on_tick_60()       -- personal fridge
   warp_pylon.on_tick_60()      -- re-register the moved pylon with Rabbasca
   fusion_roboport.on_tick_60() -- fusion bots in and out with the construction work
+  void_exposure.on_tick_60()   -- void energy only out toward the Shattered Planet
   quests.on_tick_60()          -- Rabbasca vault shield drain
 end)
 
--- CC Reducer: data-final-fixes flags CC sticker applications so they raise this event.
-script.on_event(defines.events.on_trigger_created_entity, cc_reducer.on_trigger_created_entity)
+-- Resistance Field Generator: data-final-fixes flags CC sticker applications so they raise this event.
+script.on_event(defines.events.on_trigger_created_entity, resistance_field_generator.on_trigger_created_entity)

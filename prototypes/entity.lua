@@ -261,10 +261,11 @@ forging_station.allowed_module_categories = {"speed", "efficiency"}
 forging_station.factoriopedia_simulation  = nil
 forging_station.collision_box             = {{-1.9, -1.9}, {1.9, 1.9}}
 forging_station.selection_box             = {{-2.0, -2.0}, {2.0, 2.0}}
+-- One unfiltered input: cold fluoroketone (cryovault card) or superheated promethium
+-- slurry (Promethium Core).
 forging_station.fluid_boxes = {
   {
     production_type = "input",
-    filter          = "fluoroketone-cold",
     volume          = 1000,
     pipe_connections = {
       {flow_direction = "input", direction = defines.direction.north, position = {0, -1}},
