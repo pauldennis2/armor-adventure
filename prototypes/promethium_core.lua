@@ -74,13 +74,16 @@ data:extend({
     castra_prime_ignore = true,
   },
   {
-    type        = "inventory-bonus-equipment",  -- inert: all behaviour is in script
+    type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name        = EQUIP,
     take_result = EQUIP,
     sprite      = {filename = ICON, width = 256, height = 256, scale = 0.25},  -- 2×2 cells × 32 px
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
-    inventory_size_bonus = 0,
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+    show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
+    show_power_usage_in_tooltip     = false,
+    show_stored_energy_in_tooltip   = false,
   },
   {
     type                      = "item",

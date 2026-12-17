@@ -14,14 +14,17 @@ local TINT         = {r = 1, g = 0.55, b = 0.2, a = 1}
 
 data:extend({
   {
-    type        = "inventory-bonus-equipment",  -- inert: all behaviour is in script
+    type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name        = EQUIP,
     take_result = EQUIP,
     sprite      = {filename = "__base__/graphics/equipment/energy-shield-mk2-equipment.png",
                    width = 128, height = 128, scale = 0.5, priority = "medium", tint = TINT},
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
-    inventory_size_bonus = 0,
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+    show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
+    show_power_usage_in_tooltip     = false,
+    show_stored_energy_in_tooltip   = false,
   },
   {
     type                      = "item",

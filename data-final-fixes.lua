@@ -436,3 +436,41 @@ do
 
   data:extend({{type = "mod-data", name = "armor-adventure-cc-stickers", data = cc}})
 end
+
+-- ─── Promethium Spidertron grid ──────────────────────────────────────────────────────
+-- The spider's grid takes only "armor-adventure-spider" (prototypes/promethium_spider.lua).
+-- Every equipment that fits ordinary armor ("armor") gets that category too, so vanilla and
+-- other mods' equipment (and the packed Armor Forging Station) still fits. Run last so
+-- equipment that other mods add or recategorize is covered. Tables are copied: some are shared.
+local SPIDER_CATEGORY = "armor-adventure-spider"
+for type_name in pairs(defines.prototypes.equipment) do
+  for _, eq in pairs(data.raw[type_name] or {}) do
+    if eq.categories then
+      local has_armor, has_spider = false, false
+      for _, cat in pairs(eq.categories) do
+        if cat == "armor" then has_armor = true end
+        if cat == SPIDER_CATEGORY then has_spider = true end
+      end
+      if has_armor and not has_spider then
+        eq.categories = table.deepcopy(eq.categories)
+        table.insert(eq.categories, SPIDER_CATEGORY)
+      end
+    end
+  end
+end
+
+-- ─── Personal Tesla Turret damage research ───────────────────────────────────────────
+-- The turret has its own ammo category (prototypes/equipment.lua): every "tesla" damage
+-- bonus gives it TESLA_RESEARCH_SHARE as much. Its damage is dealt by script, which reads
+-- this modifier (quests/gleba.lua); the bonus tab then shows the true figure.
+local TESLA_RESEARCH_SHARE = 0.2
+for _, tech in pairs(data.raw["technology"]) do
+  local extra = {}
+  for _, effect in pairs(tech.effects or {}) do
+    if effect.type == "ammo-damage" and effect.ammo_category == "tesla" then
+      extra[#extra + 1] = {type = "ammo-damage", ammo_category = "personal-tesla",
+                           modifier = effect.modifier * TESLA_RESEARCH_SHARE}
+    end
+  end
+  for _, effect in ipairs(extra) do table.insert(tech.effects, effect) end
+end

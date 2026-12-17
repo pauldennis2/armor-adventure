@@ -118,8 +118,14 @@ function M.reset_spark_trail(player)
   storage.spark_last_pos[player.index] = nil
 end
 
--- Personal Fridge: extend spoil_tick by 30 every 60 ticks = 50% slower spoilage.
+-- Personal Fridge: give back 30 ticks of freshness every 60 ticks = 50% slower spoilage.
+-- Written as spoil_percent, clamped at 0 (fresh): the engine refuses a spoil_tick beyond
+-- a fresh item's, so near-fresh items (and fusion bots kept fresh by their own script)
+-- would error. The item's full spoil time is read off the stack itself, so map spoil
+-- settings and quality are already included.
+local FRIDGE_TICKS = 30
 function M.on_tick_60()
+  local tick = game.tick
   for _, player in pairs(game.players) do
     if player.character
        and player.force.technologies["personal-fridge"].researched
@@ -130,7 +136,13 @@ function M.on_tick_60()
         for i = 1, #inv do
           local stack = inv[i]
           if stack.valid_for_read and stack.spoil_tick > 0 then
-            stack.spoil_tick = stack.spoil_tick + 30
+            local percent = stack.spoil_percent
+            if percent > 0 and percent < 1 then
+              local total = (stack.spoil_tick - tick) / (1 - percent)
+              if total > 0 then
+                stack.spoil_percent = math.max(0, percent - FRIDGE_TICKS / total)
+              end
+            end
           end
         end
       end

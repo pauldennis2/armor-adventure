@@ -43,30 +43,40 @@ local function grid_tesla_quality(grid)
 end
 
 -- Who fired the turret: returns the force, the entity credited with the damage (a
--- character or a Promethium Spidertron) and the turret's quality, or nil.
-local function get_tesla_source(event)
+-- character or a Promethium Spidertron) and the turret's quality, or nil. Only shooters
+-- on the target's surface count: damage() refuses a cause on another surface (crash on
+-- Vesta, 2026-12-17: a spider fired while its owner stood on Nauvis).
+local function get_tesla_source(event, surface)
     local function check_player(player)
-        if not (player and player.character and player.character.valid) then return end
+        local character = player and player.character
+        if not (character and character.valid and character.surface == surface) then return end
         local inv = player.get_inventory(defines.inventory.character_armor)
         local item = inv and inv[1]
         if not (item and item.valid_for_read) then return end
         local q = grid_tesla_quality(item.grid)
-        if q then return player.force, player.character, q end
+        if q then return player.force, character, q end
+    end
+    local function check_spider(spider)
+        if not (spider and spider.valid and spider.surface == surface) then return end
+        local q = grid_tesla_quality(spider.grid)
+        if q then return spider.force, spider, q end
     end
     local function check_entity(entity)
         if not (entity and entity.valid) then return end
         if entity.type == "character" then return check_player(entity.player) end
-        if entity.name == promethium_spider.NAME then
-            local q = grid_tesla_quality(entity.grid)
-            if q then return entity.force, entity, q end
-        end
+        if entity.name == promethium_spider.NAME then return check_spider(entity) end
     end
     local f, c, q = check_entity(event.cause)
     if f then return f, c, q end
     f, c, q = check_entity(event.source_entity)
     if f then return f, c, q end
+    -- The event didn't say (chain hits): a wearer or Promethium Spidertron on this surface.
     for _, player in pairs(game.connected_players) do
         f, c, q = check_player(player)
+        if f then return f, c, q end
+    end
+    for _, spider in ipairs(promethium_spider.all()) do
+        f, c, q = check_spider(spider)
         if f then return f, c, q end
     end
 end
@@ -109,10 +119,12 @@ function gleba.on_script_trigger_effect(event)
     elseif id == "personal-tesla-turret-hit" or id == "personal-tesla-turret-chain-hit" then
         local target = event.target_entity
         if not (target and target.valid) then return end
-        local force, cause, quality = get_tesla_source(event)
+        local force, cause, quality = get_tesla_source(event, target.surface)
         if not force then return end
         local dmg_table = (id == "personal-tesla-turret-hit") and TESLA_PRIMARY_DAMAGE or TESLA_CHAIN_DAMAGE
-        target.damage(dmg_table[quality] or dmg_table.normal, force, "electric", cause)
+        -- Research: 20% of tesla damage bonuses, via the turret's own ammo category.
+        local bonus = 1 + force.get_ammo_damage_modifier("personal-tesla")
+        target.damage((dmg_table[quality] or dmg_table.normal) * bonus, force, "electric", cause)
     end
 end
 

@@ -1,10 +1,10 @@
 -- Personal Fusion Roboport (Vesta): a Promethium Armor personal roboport that comes with
--- FUSION_BOT_COUNT of our own fusion construction robots (runtime: fusion_roboport.lua).
+-- 4 to 10 of our own fusion construction robots by quality (runtime: fusion_roboport.lua).
 --
 -- Design (second pass, 2026-12-14):
 --   * The equipment is a real personal roboport, so its bots use the player's inventory
 --     for building and deconstructing, and its network follows the character natively.
---   * While there is construction work in the player's roboport area, 5 of our bots are
+--   * While there is construction work in the player's roboport area, our bots are
 --     put in the player's main inventory; once the work is done and they are back, they
 --     are taken away again. Unequipping removes them and destroys any that are out.
 --   * Our bot item spoils into nothing after BOT_SPOIL_TICKS. The script keeps resetting
@@ -45,7 +45,7 @@ bot_item.spoil_result          = nil
 bot_item.spoil_to_trigger_result = nil
 
 -- Equipment: the vanilla Mk2 personal roboport, Promethium Armor only, limited to the
--- five bots it comes with (plus any other personal roboports the player wears).
+-- bots it comes with (plus any other personal roboports the player wears).
 -- Fusion bots never run out of energy, so it has no charging ports. It has no
 -- construction area of its own either: the bots work in the area of the player's other
 -- personal roboports (a character's network covers the union of its roboports' areas).
@@ -53,7 +53,7 @@ local equip = table.deepcopy(vanilla_equip)
 equip.name                   = EQUIP
 equip.take_result            = ITEM
 equip.categories             = {"armor-adventure-mk2"}
-equip.robot_limit            = 5
+equip.robot_limit            = 4   -- scales by quality to 4/5/6/7/10; the script hands out exactly that
 equip.construction_radius    = 0
 equip.charging_station_count = 0
 equip.charging_offsets       = nil
@@ -73,7 +73,15 @@ local recipe = {
   name                = ITEM,
   enabled             = false,
   energy_required     = 5,
-  ingredients         = {{type = "item", name = "iron-plate", amount = 5}},
+  ingredients         = {
+    {type = "item", name = "personal-roboport-mk2-equipment", amount = 1},
+    {type = "item", name = "supermagnet",                     amount = 1},  -- Vesta
+    {type = "item", name = "ske_supermagnetic-barrel",        amount = 1},  -- Vesta: supermagnetic conducting fluid
+    {type = "item", name = "ske_fusion_framework",            amount = 5},  -- Vesta: fusion robot framework
+    {type = "item", name = "flying-robot-frame",              amount = 5},
+    {type = "item", name = "repair-pack",                     amount = 5},
+  },
+  categories          = {"armor-forging"},  -- Armor Forging Station only, like all Promethium equipment
   results             = {{type = "item", name = ITEM, amount = 1}},
   castra_prime_ignore = true,  -- prototypes/recipe.lua's exclusion list runs before this file loads
 }

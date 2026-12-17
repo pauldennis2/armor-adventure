@@ -29,10 +29,9 @@ local UNIQUE_EQUIPMENT = {
   ["personal-time-stopper"]               = "personal-time-stopper",
   ["quantum-coil-equipment"]              = "quantum-coil",
   [AFS_EQUIP]                             = AFS_EQUIP,
-  ["bottled-fairy-equipment"]             = "bottled-fairy",
+  ["dimensional-safety-hatch-equipment"]  = "dimensional-safety-hatch",
   ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
   ["promethium-core-equipment"]           = "promethium-core",
-  ["gadget-belt-equipment"]               = "gadget-belt",
   ["resistance-field-generator-equipment"] = "resistance-field-generator",
   ["personal-radiative-heater-equipment"] = "personal-radiative-heater",  -- Cerys only
   -- Promethium Core's swapped-in copies count as the equipment they replace.
@@ -56,10 +55,9 @@ local UNIQUE_GROUP_LABEL = {
   ["personal-warp-pylon"]         = {"item-name." .. PERSONAL_WARP_PYLON_EQUIP},
   ["quantum-coil"]                = {"item-name.quantum-coil"},
   [AFS_EQUIP]                     = {"item-name.armor-forging-station"},
-  ["bottled-fairy"]               = {"item-name.bottled-fairy"},
+  ["dimensional-safety-hatch"]    = {"item-name.dimensional-safety-hatch"},
   ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
   ["promethium-core"]             = {"item-name.promethium-core-equipment"},
-  ["gadget-belt"]                 = {"item-name.gadget-belt-equipment"},
   ["resistance-field-generator"]  = {"item-name.resistance-field-generator-equipment"},
   ["personal-radiative-heater"]   = {"item-name.personal-radiative-heater-equipment"},
 }
@@ -74,12 +72,12 @@ local function quality_gated(eq_name)
   return UNIQUE_EQUIPMENT[eq_name] ~= nil and not QUALITY_GATE_EXEMPT[eq_name]
 end
 
--- Take the just-inserted equipment back out and hand it to the player wearing the grid.
+-- Take the equipment back out of the grid and hand it to the player wearing it.
 -- A grid nobody wears (a Promethium Spidertron's, armor in a chest or the main inventory)
 -- gives it back to the entity holding the grid, or spills it there: never deleted.
-local function reject(event, grid, player, message)
-  local quality = event.equipment.quality
-  local taken   = grid.take({equipment = event.equipment})
+local function reject(equipment, grid, player, message)
+  local quality = equipment.quality
+  local taken   = grid.take({equipment = equipment})
   if not taken then return end
   local stack = {name = taken.name, count = 1, quality = quality.name}
   if player then
@@ -96,17 +94,46 @@ local function reject(event, grid, player, message)
   if to and to.valid and to.connected then to.print(message) end
 end
 
+-- The Dimensional Safety Hatch only goes into a grid that holds a Pocket Dimension
+-- Generator, and comes out again when the generator does.
+local HATCH_EQUIP = "dimensional-safety-hatch-equipment"
+local PDG_EQUIP   = "pocket-dimension-generator"
+
+local function find_in_grid(grid, name)
+  for _, eq in pairs(grid.equipment) do
+    if eq.name == name then return eq end
+  end
+  return nil
+end
+
+-- Equipment removed: taking out the generator takes the hatch out with it.
+function M.check_removed(event)
+  local eq = event.equipment
+  local name = type(eq) == "string" and eq or eq.name
+  local grid = event.grid
+  if name ~= PDG_EQUIP or not (grid and grid.valid) or find_in_grid(grid, PDG_EQUIP) then return end
+  local hatch = find_in_grid(grid, HATCH_EQUIP)
+  if hatch then
+    reject(hatch, grid, armor.find_player_for_grid(grid), {"armor-adventure.hatch-needs-generator"})
+  end
+end
+
 -- Returns true if the inserted equipment broke a rule and was taken back out.
 function M.check_inserted(event)
   local eq_name = event.equipment.name
   local grid    = event.grid or event.equipment.grid
+
+  if eq_name == HATCH_EQUIP and not find_in_grid(grid, PDG_EQUIP) then
+    reject(event.equipment, grid, armor.find_player_for_grid(grid), {"armor-adventure.hatch-needs-generator"})
+    return true
+  end
 
   -- Tech gate: the AFS requires packable-forge research before it can be equipped.
   if eq_name == AFS_EQUIP then
     local player = armor.find_player_for_grid(grid)
     local tech   = player and player.force.technologies["packable-forge"]
     if not (tech and tech.researched) then
-      reject(event, grid, player, {"armor-adventure.acs-pack-locked"})
+      reject(event.equipment, grid, player, {"armor-adventure.acs-pack-locked"})
       return true
     end
   end
@@ -119,7 +146,7 @@ function M.check_inserted(event)
       if UNIQUE_EQUIPMENT[eq.name] == group then count = count + 1 end
     end
     if count > 1 then
-      reject(event, grid, armor.find_player_for_grid(grid),
+      reject(event.equipment, grid, armor.find_player_for_grid(grid),
         {"armor-adventure.unique-equipment-limit", UNIQUE_GROUP_LABEL[group]})
       return true
     end
@@ -132,7 +159,7 @@ function M.check_inserted(event)
       local armor_inv = player.character.get_inventory(defines.inventory.character_armor)
       local armor_stack = armor_inv and armor_inv[1]
       if armor_stack and armor_stack.valid_for_read and event.equipment.quality.level > armor_stack.quality.level then
-        reject(event, grid, player, {"armor-adventure.quality-gate-rejection", event.equipment.prototype.localised_name})
+        reject(event.equipment, grid, player, {"armor-adventure.quality-gate-rejection", event.equipment.prototype.localised_name})
         return true
       end
     end
@@ -175,9 +202,11 @@ end
 -- event for a refused placement. So instead: when a player picks up equipment that only
 -- fits our grids while a grid that refuses it is on screen, print a (throttled) hint.
 -- Our categories: armor-adventure-mk2 (Promethium Armor) and armor-adventure-spider
--- (the whitelist for the Promethium Spidertron, which only whitelisted pieces carry).
+-- (the Promethium Spidertron's grid: our whitelisted pieces, plus every "armor" equipment
+-- via data-final-fixes.lua; those also carry "armor", so they never count as ours-only).
 local MK2_EQUIP_CATEGORY    = "armor-adventure-mk2"
 local SPIDER_EQUIP_CATEGORY = "armor-adventure-spider"
+local SPIDER_SHIPPED = require("features").promethium_spider  -- hidden: don't mention it
 local EQUIP_HINT_COOLDOWN   = 30 * 60   -- ticks between hints per player
 local our_only_item_cache   = {}        -- item name -> categories table or false (deterministic)
 
@@ -229,17 +258,12 @@ function M.on_cursor_stack_changed(event)
   local cats = stack and stack.valid_for_read and our_only_categories(stack.name)
   if not cats then return end
   local grid = get_visible_grid(player)
-  -- TEMP DIAGNOSTIC (remove once the hint is confirmed working in-game): log-file only.
-  local gui_name = "?"
-  for k, v in pairs(defines.gui_type) do if v == player.opened_gui_type then gui_name = k end end
-  log("[aa-debug] equip hint: item=" .. stack.name .. " gui=" .. gui_name
-      .. " grid=" .. (grid and serpent.line(grid.prototype.equipment_categories) or "nil"))
   if not grid or grid_accepts_any(grid, cats) then return end
   storage.equip_hint_tick = storage.equip_hint_tick or {}
   local last = storage.equip_hint_tick[player.index]
   if last and game.tick - last < EQUIP_HINT_COOLDOWN then return end
   storage.equip_hint_tick[player.index] = game.tick
-  local key = cats[SPIDER_EQUIP_CATEGORY] and "armor-adventure.promethium-or-spider-equipment"
+  local key = SPIDER_SHIPPED and cats[SPIDER_EQUIP_CATEGORY] and "armor-adventure.promethium-or-spider-equipment"
                                            or "armor-adventure.promethium-only-equipment"
   player.print({key, "[item=" .. stack.name .. "]", stack.prototype.localised_name})
 end

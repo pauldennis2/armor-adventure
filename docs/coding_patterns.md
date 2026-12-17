@@ -13,7 +13,7 @@ equipment/
   pocket_dimension.lua — pocket dimension
   time_stopper.lua     — personal time stopper
   warp_pylon.lua       — personal warp pylon (Rabbasca)
-  combat.lua           — regenerative plating, Bottled Fairy, combat roboports
+  combat.lua           — regenerative plating, Dimensional Safety Hatch, combat roboports
   forging_station.lua  — AFS crafting bonus, spilled AFS placement
   mk2_perks.lua        — armor perks: running-speed penalty, spark trail, personal fridge
   fusion_roboport.lua  — personal fusion roboport (Vesta)
@@ -76,7 +76,7 @@ Current ownership:
 | `on_nth_tick(1)` | `quests.lua` (lightning funnel drain, Castra SMF) |
 | `on_nth_tick(3)` | `quests.lua` (Moshine train detection) |
 | `on_nth_tick(4)` | `control.lua` → `mk2_perks` (spark trail) |
-| `on_nth_tick(10)` | `control.lua` → `combat` (fairy invulnerability) |
+| `on_nth_tick(10)` | `control.lua` → `combat` (safety hatch invulnerability) |
 | `on_nth_tick(20)` | `quests.lua` (Castra laser attack, funnel charge panel, Gleba follow) |
 | `on_nth_tick(30)` | `control.lua` → `combat` (combat roboports) |
 | `on_nth_tick(59)` | `quests.lua` (planet quests, Tenebris lights) |

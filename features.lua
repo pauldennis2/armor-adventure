@@ -4,6 +4,14 @@
 -- other mod is installed.
 return {
   -- Rabbasca: vault quest, Ancient Rabbit's Foote, personal warp pylon.
-  -- Off for 0.5.0; back on for 0.6.0 development.
-  rabbasca = true,
+  -- Off for 0.5.0 and 0.6.0: not ready yet.
+  rabbasca = false,
+
+  -- Cerys: Personal Radiative Heater. Hidden for 0.6.0 (2026-12-17); a potential 0.7.0
+  -- feature. Its runtime (equipment/radiative_heater.lua) finds no prototypes and idles.
+  radiative_heater = false,
+
+  -- Promethium Spidertron: hidden for 0.6.0 (2026-12-17); likely 0.7.0. Its prototypes still
+  -- exist (hidden), so the equipment category and runtime are unchanged; nobody can build one.
+  promethium_spider = false,
 }

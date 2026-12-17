@@ -8,17 +8,20 @@ regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/rege
 data:extend({ regen_plating })
 
 -- Personal Combat Roboports: all behaviour lives in control.lua (looked up by name).
--- inventory-bonus-equipment with no bonus is fully inert: no energy source, no robot
--- slots, so the tooltip shows none of the roboport stats (robot limit 0, 0x0 area, ...).
+-- An electric-energy-interface with no production, usage or buffer is fully inert: no robot
+-- slots and, with its tooltip lines off, no stats (robot limit 0, 0x0 area, ...).
 local function combat_roboport_eq(name, icon)
   return {
-    type        = "inventory-bonus-equipment",
+    type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name        = name,
     take_result = name,
     sprite      = {filename = icon, width = 64, height = 64, scale = 1},  -- 2×2 cells × 32 px
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
-    inventory_size_bonus = 0,  -- required by this type; 0 = no bonus
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+    show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
+    show_power_usage_in_tooltip     = false,
+    show_stored_energy_in_tooltip   = false,
   }
 end
 local combat_roboport            = combat_roboport_eq("personal-combat-roboport",            "__armor-adventure__/graphics/icons/pcr-defender.png")
@@ -78,6 +81,16 @@ ptc.action.probability = 1.0
 ptc.action.action_delivery.beam = "personal-tesla-turret-beam-bounce"
 data:extend({ptc})
 
+-- Own ammo category: the turret's damage is dealt by script, so vanilla "tesla" damage
+-- research wouldn't reach it, yet the bonus tab would list it. data-final-fixes.lua gives
+-- this category 20% of every tesla damage bonus, and quests/gleba.lua applies it.
+data:extend({{
+  type     = "ammo-category",
+  name     = "personal-tesla",
+  icon     = "__space-age__/graphics/icons/ammo-category/tesla.png",
+  subgroup = "ammo-category",
+}})
+
 local ptt = table.deepcopy(data.raw["active-defense-equipment"]["personal-laser-defense-equipment"])
 ptt.name        = "personal-tesla-turret"
 ptt.take_result = "personal-tesla-turret"
@@ -100,7 +113,7 @@ ptt.attack_parameters = {
   range           = 25,
   range_mode      = "center-to-bounding-box",
   damage_modifier = 1,
-  ammo_category   = "tesla",
+  ammo_category   = "personal-tesla",
   ammo_type = {
     energy_consumption = "300kJ",
     action = {
@@ -194,23 +207,27 @@ data:extend({
   component_eq("nauvis-armor-piece",           "__armor-adventure__/graphics/icons/nauvis-armor-piece.png"),
 })
 
--- Bottled Fairy (proof of concept): 1×1, Promethium Armor only. Does nothing while equipped;
--- control.lua spends it when the wearer takes a lethal hit (full heal + 3 s invulnerability)
--- and puts an Empty Bottle in its slot. A 1 J battery is the most inert equipment type
--- (belt-immunity, used for the planet components, would grant belt immunity).
--- Icons are vanilla placeholders.
-local function inert_eq(name, icon)
+-- Dimensional Safety Hatch: 1×1, Promethium Armor only, and only alongside a Pocket
+-- Dimension Generator (equipment/rules.lua). Does nothing while equipped; when the wearer
+-- takes a lethal hit, equipment/combat.lua pulls them into their pocket dimension instead
+-- and puts a Collapsed Safety Hatch in its slot. Inert like the other script-only pieces.
+-- Placeholder sprites: the Pocket Dimension Generator's icon, tinted.
+local function inert_eq(name, tint)
   return {
-    type          = "battery-equipment",
+    type          = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name          = name .. "-equipment",
     take_result   = name,
-    sprite        = {filename = icon, width = 64, height = 64, scale = 0.5},  -- 1×1 cell, first mipmap
+    sprite        = {filename = "__armor-adventure__/graphics/icons/pocket-dimension-generator-256.png",
+                     width = 256, height = 256, scale = 0.125, tint = tint},  -- 1×1 cell
     shape         = {width = 1, height = 1, type = "full"},
     categories    = MK2_CATEGORY,
-    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "1J"},
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+    show_power_production_in_tooltip = false,
+    show_power_usage_in_tooltip     = false,
+    show_stored_energy_in_tooltip   = false,
   }
 end
 data:extend({
-  inert_eq("bottled-fairy", "__base__/graphics/icons/defender-capsule.png"),
-  inert_eq("empty-bottle",  "__base__/graphics/icons/fluid/barreling/barrel-empty.png"),
+  inert_eq("dimensional-safety-hatch", {r = 0.6, g = 0.9, b = 1, a = 1}),
+  inert_eq("collapsed-safety-hatch",   {r = 0.35, g = 0.35, b = 0.35, a = 1}),
 })

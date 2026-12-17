@@ -573,24 +573,29 @@ data:extend({
   },
 })
 
--- Bottled Fairy (proof of concept); see prototypes/equipment.lua. Placeholder icons.
+-- Dimensional Safety Hatch and its spent form; see prototypes/equipment.lua.
+-- Placeholder icons: the Pocket Dimension Generator's, the spent one greyed out.
+-- Both hidden for now (2026-12-17), along with the recipe and tech.
+local HATCH_ICON = "__armor-adventure__/graphics/icons/pocket-dimension-generator-256.png"
 data:extend({
   {
     type                      = "item",
-    name                      = "bottled-fairy",
-    icon                      = "__base__/graphics/icons/defender-capsule.png",
-    place_as_equipment_result = "bottled-fairy-equipment",
+    name                      = "dimensional-safety-hatch",
+    icons                     = {{icon = HATCH_ICON, icon_size = 256, tint = {r = 0.6, g = 0.9, b = 1, a = 1}}},
+    place_as_equipment_result = "dimensional-safety-hatch-equipment",
     subgroup                  = "armor-adventure-equipment",
-    order                     = "z[bottled-fairy]",
+    order                     = "z[dimensional-safety-hatch]",
+    hidden                    = true,
     stack_size                = 10,
   },
   {
     type                      = "item",
-    name                      = "empty-bottle",
-    icon                      = "__base__/graphics/icons/fluid/barreling/barrel-empty.png",
-    place_as_equipment_result = "empty-bottle-equipment",
+    name                      = "collapsed-safety-hatch",
+    icons                     = {{icon = HATCH_ICON, icon_size = 256, tint = {r = 0.35, g = 0.35, b = 0.35, a = 1}}},
+    place_as_equipment_result = "collapsed-safety-hatch-equipment",
     subgroup                  = "armor-adventure-equipment",
-    order                     = "z[bottled-fairy-empty]",
+    order                     = "z[dimensional-safety-hatch-collapsed]",
+    hidden                    = true,
     stack_size                = 10,
   },
 })

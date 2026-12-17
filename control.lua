@@ -25,7 +25,6 @@ local time_stopper    = require("equipment.time_stopper")
 local pocket          = require("equipment.pocket_dimension")
 local fusion_roboport = require("equipment.fusion_roboport")
 local promethium_core = require("equipment.promethium_core")
-local gadget_belt     = require("equipment.gadget_belt")
 local radiative_heater = require("equipment.radiative_heater")
 local resistance_field_generator = require("equipment.resistance_field_generator")
 local promethium_spider = require("equipment.promethium_spider")
@@ -66,7 +65,6 @@ local function sync_armor(player)
   fusion_roboport.sync(player)
   warp_pylon.sync(player)
   forging_station.sync_crafting_bonus(player)
-  gadget_belt.sync(player)
   radiative_heater.sync(player)
 end
 
@@ -85,7 +83,6 @@ script.on_configuration_changed(function()
     mk2_perks.sync_bonuses(player)
     personal_beacon.sync(player)
     forging_station.sync_crafting_bonus(player)
-    gadget_belt.sync(player)
     radiative_heater.sync(player)
   end
   rules.enforce_quality_gates_all_players()
@@ -126,7 +123,6 @@ script.on_event(defines.events.on_player_respawned, function(event)
   warp_pylon.sync(player)
   time_stopper.on_respawned(player)
   forging_station.on_respawned(player)
-  gadget_belt.on_respawned(player)
   radiative_heater.sync(player)
   mk2_perks.reset_spark_trail(player)
 end)
@@ -174,7 +170,6 @@ local function equipment_sync(eq_name, player)
   elseif personal_beacon.is_beacon_equipment(eq_name)        then personal_beacon.sync(player)
   elseif eq_name == forging_station.EQUIP                    then forging_station.sync_crafting_bonus(player)
   elseif warp_pylon.ACTIVE and eq_name == warp_pylon.EQUIP   then warp_pylon.sync(player)
-  elseif eq_name == gadget_belt.EQUIP                        then gadget_belt.sync(player)
   elseif eq_name == radiative_heater.EQUIP                   then radiative_heater.sync(player)
   end
 end
@@ -205,6 +200,7 @@ end)
 script.on_event(defines.events.on_equipment_removed, function(event)
   local eq = event.equipment
   local name = type(eq) == "string" and eq or eq.name
+  rules.check_removed(event)
   sync_core_grid(name, event.grid)
   equipment_sync(name, armor.find_player_for_grid(event.grid))
   local spider = promethium_spider.owner(event.grid)
@@ -254,6 +250,8 @@ script.on_event(defines.events.on_gui_click, function(event)
   quests.on_gui_click(game.players[event.player_index], event.element.name)
 end)
 
+script.on_event(defines.events.on_gui_switch_state_changed, personal_beacon.on_gui_switch_state_changed)
+
 script.on_event(defines.events.on_gui_closed, function(event)
   if event.gui_type == defines.gui_type.entity and event.entity then
     personal_beacon.on_gui_closed(game.players[event.player_index], event.entity)
@@ -272,7 +270,7 @@ end)
 -- Planet quest polling runs on tick 59 (registered by quests.lua).
 
 -- script.on_nth_tick(4,  mk2_perks.on_tick_4)  -- running spark trail: disabled (not worth chasing)
-script.on_nth_tick(10, combat.on_tick_10)       -- fairy invulnerability expiry
+script.on_nth_tick(10, combat.on_tick_10)       -- safety hatch invulnerability expiry
 script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
 
 script.on_nth_tick(60, function()

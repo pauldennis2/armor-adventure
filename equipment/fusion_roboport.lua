@@ -1,16 +1,16 @@
 -- Personal Fusion Roboport (Vesta) — runtime. Prototypes and design: prototypes/fusion_roboport.lua.
 --
--- While the equipment is worn, the player gets BOT_COUNT of our fusion bots only while
+-- While the equipment is worn, the player gets as many of our fusion bots as its robot capacity (by quality) only while
 -- there is construction work to do. Once a second (M.on_tick_60, called from control.lua):
 --   * Work in the player's construction area (ghosts, deconstruction or upgrade marks,
---     item requests): top up to BOT_COUNT, counting bots in the inventory and bots out
+--     item requests): top up to the target, counting bots in the inventory and bots out
 --     working, so bots destroyed by enemies come back.
 --   * No work, and all our bots are back in the inventory: take them away.
 --   * No work, but bots still out: wait for them to come home.
 --   * Our bots in the main inventory get their spoil timer reset.
 -- Unequip: remove our bots from the inventory and destroy any that are out. Death: destroy
 -- the ones that are out; the ones in the inventory go to the corpse and spoil there.
--- Our bot item spoils into nothing SPOIL_TICKS after its last refresh, so bots moved to a
+-- Our bot item spoils into nothing 30 s (prototype BOT_SPOIL_TICKS) after its last refresh, so bots moved to a
 -- chest or a base roboport vanish within 30 s.
 --
 -- A Promethium Spidertron with the equipment in its grid works the same way, with the
@@ -35,24 +35,27 @@ local M = {}
 local EQUIP       = "personal-fusion-roboport-equipment"
 local EQUIP_INTENSIFIED = EQUIP .. "-intensified"  -- swapped in by a worn Promethium Core
 local BOT         = "personal-fusion-construction-robot"
-local BOT_COUNT   = 5
-local CORE_BOT_FACTOR = 2
-local SPOIL_TICKS = 30 * 60   -- must match BOT_SPOIL_TICKS in prototypes/fusion_roboport.lua
 
 local ACTIVE = script.active_mods["skewer_planet_vesta"] ~= nil
 
 -- Entity types that are themselves a construction job.
 local JOB_TYPES = {"entity-ghost", "tile-ghost", "item-request-proxy", "deconstructible-tile-proxy"}
 
--- "Normal" or "intensified" if the grid holds the equipment, else nil.
+-- The fusion roboport in the grid (normal or intensified), else nil.
 local function grid_state(grid)
     if not grid then return nil end
-    local state
     for _, eq in pairs(grid.equipment) do
-        if eq.name == EQUIP_INTENSIFIED then return "intensified" end
-        if eq.name == EQUIP then state = "normal" end
+        if eq.name == EQUIP or eq.name == EQUIP_INTENSIFIED then return eq end
     end
-    return state
+    return nil
+end
+
+-- How many bots this roboport hands out: exactly the robot capacity its tooltip shows.
+-- The engine scales robot_limit by quality as floor(limit * (1 + 0.3 * level)), so base 4
+-- gives 4/5/6/7/10 and the intensified copy (base 8) 8/10/12/15/20. Checked headless.
+local function bot_target(eq)
+    local base = eq.prototype.logistic_parameters.robot_limit
+    return math.floor(base * (1 + 0.3 * eq.quality.level) + 1e-6)
 end
 
 -- A host is what carries the roboport: {entity = character or spider, inv = the
@@ -107,11 +110,12 @@ end
 
 local function refresh_spoil(inv)
     if not inv then return end
-    local fresh_until = game.tick + SPOIL_TICKS
     for i = 1, #inv do
         local stack = inv[i]
         if stack.valid_for_read and stack.name == BOT then
-            stack.spoil_tick = fresh_until
+            -- Fresh. Not spoil_tick = tick + SPOIL_TICKS: the map's spoil-time setting can
+            -- make that longer than allowed, which errors.
+            stack.spoil_percent = 0
         end
     end
 end
@@ -128,7 +132,7 @@ local function take_away(host)
     remove_inventory_bots(host.inv)
 end
 
-local function update(host, state)
+local function update(host, state)  -- state: the roboport equipment (grid_state)
     local inv = host.inv
     local out = #deployed_bots(host.entity)
     if has_work(host.entity) then
@@ -136,7 +140,7 @@ local function update(host, state)
         local have = out + in_inv
         -- A Promethium Core of this roboport's quality or better swaps in the intensified
         -- copy (double robot limit): give it double the bots.
-        local target = BOT_COUNT * (state == "intensified" and CORE_BOT_FACTOR or 1)
+        local target = bot_target(state)
         if inv and have < target then
             inv.insert({name = BOT, count = target - have})
         elseif inv and have > target and in_inv > 0 then

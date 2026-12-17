@@ -10,7 +10,7 @@
 -- radius for when a Promethium Core is worn. Heating areas are squares, not circles.
 -- All values are placeholders.
 
-if not mods["Cerys-Moon-of-Fulgora"] then return end
+if not (mods["Cerys-Moon-of-Fulgora"] and require("__armor-adventure__.features").radiative_heater) then return end
 
 local MK2_CATEGORY = {"armor-adventure-mk2"}
 local EQUIP        = "personal-radiative-heater-equipment"
@@ -68,13 +68,16 @@ end
 
 data:extend({
   {
-    type        = "inventory-bonus-equipment",  -- inert: all behaviour is in script
+    type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name        = EQUIP,
     take_result = EQUIP,
     sprite      = {filename = ICON, width = 64, height = 64, scale = 1},  -- 2×2 cells × 32 px
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
-    inventory_size_bonus = 0,
+    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+    show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
+    show_power_usage_in_tooltip     = false,
+    show_stored_energy_in_tooltip   = false,
   },
   {
     type                      = "item",

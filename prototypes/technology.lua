@@ -131,9 +131,23 @@ data:extend({
     icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator.png",
     icon_size = 64,
     prerequisites = {"forge-promethium-armor"},
+    -- 25k of every Space Age science pack.
     unit = {
-      count = 10,
-      ingredients = {{"automation-science-pack", 1}, {"promethium-science-pack", 1}},
+      count = 25000,
+      ingredients = {
+        {"automation-science-pack",      1},
+        {"logistic-science-pack",        1},
+        {"chemical-science-pack",        1},
+        {"military-science-pack",        1},
+        {"production-science-pack",      1},
+        {"utility-science-pack",         1},
+        {"space-science-pack",           1},
+        {"metallurgic-science-pack",     1},
+        {"agricultural-science-pack",    1},
+        {"electromagnetic-science-pack", 1},
+        {"cryogenic-science-pack",       1},
+        {"promethium-science-pack",      1},
+      },
       time = 60,
     },
     effects = {
@@ -145,14 +159,58 @@ data:extend({
     },
   },
   {
+    -- Hidden for now (2026-12-17).
+    type = "technology",
+    name = "dimensional-safety-hatch",
+    hidden = true,
+    icons = {{icon = "__armor-adventure__/graphics/icons/pocket-dimension-generator-256.png",
+              icon_size = 256, tint = {r = 0.6, g = 0.9, b = 1, a = 1}}},
+    prerequisites = {"pocket-dimension"},
+    -- 10k of every Space Age science pack.
+    unit = {
+      count = 10000,
+      ingredients = {
+        {"automation-science-pack",      1},
+        {"logistic-science-pack",        1},
+        {"chemical-science-pack",        1},
+        {"military-science-pack",        1},
+        {"production-science-pack",      1},
+        {"utility-science-pack",         1},
+        {"space-science-pack",           1},
+        {"metallurgic-science-pack",     1},
+        {"agricultural-science-pack",    1},
+        {"electromagnetic-science-pack", 1},
+        {"cryogenic-science-pack",       1},
+        {"promethium-science-pack",      1},
+      },
+      time = 60,
+    },
+    effects = {
+      {type = "unlock-recipe", recipe = "dimensional-safety-hatch"},
+    },
+  },
+  {
+    -- Pocket Dimension Construction. Hidden for now (2026-12-17).
     type = "technology",
     name = "pocket-dimension-roboport",
+    hidden = true,
     icon = "__base__/graphics/technology/construction-robotics.png",
     icon_size = 256,
     prerequisites = {"pocket-dimension"},
+    -- 25k of the Nauvis packs except military, plus Vulcanus, Fulgora and promethium.
     unit = {
-      count = 10,
-      ingredients = {{"logistic-science-pack", 1}, {"promethium-science-pack", 1}},
+      count = 25000,
+      ingredients = {
+        {"automation-science-pack",      1},
+        {"logistic-science-pack",        1},
+        {"chemical-science-pack",        1},
+        {"production-science-pack",      1},
+        {"utility-science-pack",         1},
+        {"space-science-pack",           1},
+        {"metallurgic-science-pack",     1},
+        {"electromagnetic-science-pack", 1},
+        {"promethium-science-pack",      1},
+      },
       time = 60,
     },
   },
@@ -240,8 +298,18 @@ data:extend({
     icon_size = 256,
     prerequisites = {"forge-promethium-armor"},
     unit = {
-      count = 10,
-      ingredients = {{"agricultural-science-pack", 1}, {"promethium-science-pack", 1}},
+      count = 10000,
+      ingredients = {
+        {"automation-science-pack",   1},
+        {"logistic-science-pack",     1},
+        {"chemical-science-pack",     1},
+        {"production-science-pack",   1},
+        {"utility-science-pack",      1},
+        {"space-science-pack",        1},
+        {"agricultural-science-pack", 1},
+        {"cryogenic-science-pack",    1},
+        {"promethium-science-pack",   1},
+      },
       time = 60,
     },
   },
@@ -461,7 +529,6 @@ data:extend({
     },
     effects = {
       {type = "unlock-recipe", recipe = "mech-armor-mk2"},
-      {type = "unlock-recipe", recipe = "bottled-fairy"},
     },
   },
 })

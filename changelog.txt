@@ -1,9 +1,41 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0
+Date: 2026-12-17
+  Major Features:
+    - The Pocket Dimension returns: research it after forging the Promethium Armor (25,000 of
+      every Space Age science pack). The Pocket Dimension Generator is built from Dimensional
+      Matrices, made from promethium dust and Void Energy, which a chemical plant can only make on
+      a space platform far out toward the Shattered Planet. Up to 64×64 tiles depending on the
+      generator's quality.
+    - Promethium Core, "the Intensifier": boosts other equipment in the same armor of its quality
+      or lower. The Personal Tesla Turret fires 50% faster, Regenerative Plating regenerates three
+      times as fast, the Personal Combat Roboport gets 50% more drones, the Personal Fusion
+      Roboport twice the robots, and the Resistance Field Generator weakens slows a further 20%.
+      Made from promethium asteroid chunks, a cryo core and Superheated Promethium Slurry, which
+      the foundry makes from promethium dust and lava.
+    - Resistance Field Generator, "the Juggernaut": weakens slows and stuns on the wearer, more so
+      at higher quality; stuns become heavy slows. Built around a demolisher heart, which its
+      research also lets you reconstruct from heart fragments.
   Features:
-    - Resistance Field Generator, "the Juggernaut": equipment for the Promethium Armor that
-      weakens slows and stuns on the wearer, more so at higher quality. Built around a demolisher
-      heart.
+    - Personal Fridge: a research that makes spoilage in your main inventory progress at half
+      speed while wearing the Promethium Armor.
+    - With Vesta installed, the Personal Fusion Roboport returns: a personal roboport with fusion
+      construction robots of its own, 4 to 10 by quality. New recipe built from Vesta's
+      supermagnet, supermagnetic conducting fluid and fusion robot frameworks.
+    - The Personal Beacon and Personal Biobeacon can be switched off from their module window.
+      While empty or off, they don't count as a beacon for nearby machines.
+  Changes:
+    - The Personal Tesla Turret gets 20% of tesla damage research, shown in the bonus tab under
+      its own entry.
+    - All Promethium Armor equipment is crafted in the Armor Forging Station.
+    - Script-driven equipment no longer shows meaningless stats such as "Inventory size bonus: 0"
+      in its tooltip.
+  Bugfixes:
+    - Fixed Regenerative Plating research costing 2 utility and 2 space science packs per unit.
+    - Fixed a possible crash when the Personal Tesla Turret hit an enemy on a different surface
+      from another player wearing one.
+  Locale:
+    - Shorter equipment and technology descriptions.
 ---------------------------------------------------------------------------------------------------
 Version: 0.5.1
 Date: 2026-12-15

@@ -46,13 +46,16 @@ local shadow_gem = {
 -- control.lua) so the player is in the real dark, where the shadow gems show.
 local night_vision = data.raw["night-vision-equipment"]["night-vision-equipment"]
 local goggles_eq = {
-  type                 = "inventory-bonus-equipment",
+  type                 = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
   name                 = "shadow-goggles-equipment",
   take_result          = "shadow-goggles",
   sprite               = table.deepcopy(night_vision.sprite),
   shape                = table.deepcopy(night_vision.shape),
   categories           = MK2_CATEGORY,
-  inventory_size_bonus = 0,  -- required by this type; 0 = no bonus
+  energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
+  show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
+  show_power_usage_in_tooltip     = false,
+  show_stored_energy_in_tooltip   = false,
 }
 goggles_eq.sprite.tint = SHADOW_TINT
 

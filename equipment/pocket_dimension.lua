@@ -286,6 +286,21 @@ local function enter_pocket_dimension(player)
   player.set_shortcut_toggled("pocket-dimension-toggle", true)
 end
 
+-- Dimensional Safety Hatch (equipment/combat.lua): can the player be pulled in right now?
+function M.can_emergency_enter(player)
+  return player.character ~= nil and armor.has_tech(player, "pocket-dimension")
+     and has_pocket_generator(player) and not is_in_pocket_dimension(player)
+end
+
+-- Pulls the player into their pocket dimension, out of any vehicle first. Returns true if
+-- they arrived.
+function M.emergency_enter(player)
+  if not M.can_emergency_enter(player) then return false end
+  if player.driving then player.driving = false end
+  enter_pocket_dimension(player)
+  return is_in_pocket_dimension(player)
+end
+
 -- Hotkey and shortcut button.
 function M.toggle(player)
   if is_in_pocket_dimension(player) then

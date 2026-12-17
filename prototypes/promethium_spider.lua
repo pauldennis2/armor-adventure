@@ -1,12 +1,12 @@
 -- Promethium Spidertron (runtime: equipment/promethium_spider.lua).
 --
--- A larger spidertron built with base's create_spidertron(). Its grid takes vanilla armor
--- equipment plus our equipment on the whitelist below: each whitelisted piece gets the
--- "armor-adventure-spider" category. Everything else of ours is script-driven around the
--- wearer and stays out until it has a spider version.
+-- A larger spidertron built with base's create_spidertron(). Its grid takes only the
+-- "armor-adventure-spider" category: our equipment on the whitelist below gets it here,
+-- and data-final-fixes.lua gives it to every "armor" equipment (vanilla and other mods').
+-- Everything else of ours is script-driven around the wearer and stays out until it has a
+-- spider version.
 --
--- Loaded after every file that defines whitelisted equipment. Recipe, grid size and tech
--- cost are placeholders.
+-- Loaded after every file that defines whitelisted equipment.
 
 local NAME     = "promethium-spidertron"
 local GRID     = NAME .. "-equipment-grid"
@@ -29,8 +29,8 @@ data:extend({
     type                 = "equipment-grid",
     name                 = GRID,
     width                = 12,
-    height               = 8,
-    equipment_categories = {"armor", CATEGORY},
+    height               = 10,
+    equipment_categories = {CATEGORY},
   },
 })
 
@@ -40,7 +40,8 @@ for _, eq_name in ipairs(WHITELIST) do
   for _, type_name in ipairs(equipment_types) do
     local eq = data.raw[type_name] and data.raw[type_name][eq_name]
     if eq then
-      eq.categories = eq.categories or {}
+      -- Copy first: our equipment files share one categories table between many pieces.
+      eq.categories = table.deepcopy(eq.categories or {})
       table.insert(eq.categories, CATEGORY)
       break
     end
@@ -56,6 +57,20 @@ create_spidertron({
 })
 local spider = data.raw["spider-vehicle"][NAME]
 spider.equipment_grid = GRID
+spider.max_health     = 6000  -- vanilla 3000
+spider.inventory_size = 120   -- vanilla 80
+spider.healing_per_tick = 5 / 60  -- auto-repair: 5 HP/s, always on (vanilla none)
+
+-- Tougher against small arms: laser 0/70% -> 10/70%, physical 15/60% -> 20/65%.
+local RESIST = {laser = {10, 70}, physical = {20, 65}}
+spider.resistances = table.deepcopy(spider.resistances or {})
+for _, r in ipairs(spider.resistances) do
+  local v = RESIST[r.type]
+  if v then r.decrease, r.percent = v[1], v[2]; RESIST[r.type] = nil end
+end
+for type_name, v in pairs(RESIST) do
+  table.insert(spider.resistances, {type = type_name, decrease = v[1], percent = v[2]})
+end
 
 -- Reddish legs. Tints every plain sprite layer, leaving out shadows, water reflections,
 -- lights and the player-colour mask (apply_runtime_tint). Copied first so nothing shared
@@ -97,18 +112,39 @@ item.icon         = nil
 item.subgroup     = "armor-adventure-machines"
 item.order        = "s[promethium-spidertron]"
 
+-- Hidden for 0.6.0 (features.lua): everything still exists, nobody can build one.
+local HIDDEN = not require("__armor-adventure__.features").promethium_spider
+if HIDDEN then
+  spider.hidden, spider.hidden_in_factoriopedia = true, true
+  item.hidden,   item.hidden_in_factoriopedia   = true, true
+end
+
 data:extend({
   item,
+  -- Unobtanium Core: no recipe yet. Placeholder icon.
+  {
+    type      = "item",
+    name      = "unobtanium-core",
+    icons     = {{icon = "__space-age__/graphics/icons/quantum-processor.png", icon_size = 64,
+                  tint = {r = 0.75, g = 0.35, b = 1, a = 1}}},
+    subgroup  = "armor-adventure-materials",
+    order     = "u[unobtanium-core]",
+    hidden    = HIDDEN,
+    stack_size = 1,
+  },
   {
     type            = "recipe",
     name            = NAME,
+    hidden          = HIDDEN,
     enabled         = false,
     energy_required = 30,
     categories      = {"armor-forging"},
-    ingredients = {  -- placeholder cost
-      {type = "item", name = "spidertron",            amount = 1},
-      {type = "item", name = "processing-unit",       amount = 100},
-      {type = "item", name = "low-density-structure", amount = 100},
+    ingredients = {
+      {type = "item", name = "spidertron",                   amount = 1},
+      {type = "item", name = "promethium-core-equipment",    amount = 1},
+      {type = "item", name = "nauvis-armor-piece",           amount = 1},  -- Ablative Chitocarbon Shell
+      {type = "item", name = "promethium-armor-electronics", amount = 1},  -- Superconducting Telemetry Core
+      {type = "item", name = "unobtanium-core",              amount = 1},
     },
     results             = {{type = "item", name = NAME, amount = 1}},
     castra_prime_ignore = true,  -- prototypes/recipe.lua's exclusion list runs before this file
@@ -116,21 +152,25 @@ data:extend({
   {
     type          = "technology",
     name          = NAME,
+    hidden        = HIDDEN,
     icon          = "__base__/graphics/technology/spidertron.png",
     icon_size     = 256,
     prerequisites = {"forge-promethium-armor", "spidertron"},
-    unit = {  -- placeholder cost
-      count = 20000,
+    unit = {
+      count = 50000,
       ingredients = {
-        {"automation-science-pack",  1},
-        {"logistic-science-pack",    1},
-        {"chemical-science-pack",    1},
-        {"military-science-pack",    1},
-        {"production-science-pack",  1},
-        {"utility-science-pack",     1},
-        {"space-science-pack",       1},
-        {"metallurgic-science-pack", 1},
-        {"promethium-science-pack",  1},
+        {"automation-science-pack",      1},
+        {"logistic-science-pack",        1},
+        {"chemical-science-pack",        1},
+        {"military-science-pack",        1},
+        {"production-science-pack",      1},
+        {"utility-science-pack",         1},
+        {"space-science-pack",           1},
+        {"metallurgic-science-pack",     1},
+        {"agricultural-science-pack",    1},
+        {"electromagnetic-science-pack", 1},
+        {"cryogenic-science-pack",       1},
+        {"promethium-science-pack",      1},
       },
       time = 60,
     },

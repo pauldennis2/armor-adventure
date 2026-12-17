@@ -1,7 +1,8 @@
--- Combat equipment: regenerative plating's hit effect, the Bottled Fairy, and the
--- personal combat roboports.
+-- Combat equipment: regenerative plating's hit effect, the Dimensional Safety Hatch, and
+-- the personal combat roboports.
 
 local armor           = require("lib.armor")
+local pocket          = require("equipment.pocket_dimension")
 local promethium_core = require("equipment.promethium_core")
 local promethium_spider = require("equipment.promethium_spider")
 
@@ -11,51 +12,57 @@ local M = {}
 
 local REGEN_HIT_THRESHOLD = 100
 
--- Bottled Fairy (proof of concept) --
--- A lethal hit on a character with a Bottled Fairy in its grid is undone: the character
--- is restored to full health and made invulnerable for FAIRY_INVULN_TICKS, and the fairy
--- is replaced in its slot by an Empty Bottle. Setting health above 0 inside
+-- Dimensional Safety Hatch --
+-- A lethal hit on a character with a Dimensional Safety Hatch in its grid is undone: the
+-- character keeps the health it had before the hit, sheds its stickers (fire, acid, slows),
+-- is pulled into its pocket dimension and is invulnerable for HATCH_INVULN_TICKS. The
+-- hatch is replaced in its slot by a Collapsed Safety Hatch. It only works when the player
+-- could enter the pocket dimension right now (researched, generator worn, not already
+-- inside); otherwise the hit kills as usual. Setting health above 0 inside
 -- on_entity_damaged stops the death. Deaths that skip damage (script die(), surface
 -- deletion) can't be caught.
 
-local FAIRY_EQUIP        = "bottled-fairy-equipment"
-local EMPTY_BOTTLE_EQUIP = "empty-bottle-equipment"
-local FAIRY_INVULN_TICKS = 180  -- 3 s
+local HATCH_EQUIP          = "dimensional-safety-hatch-equipment"
+local COLLAPSED_HATCH_EQUIP = "collapsed-safety-hatch-equipment"
+local HATCH_INVULN_TICKS   = 30  -- 0.5 s (checked every 10 ticks)
 
-local function try_fairy_save(character)
+local function try_hatch_save(event)
+  local character = event.entity
+  local player    = character.player
+  if not player then return false end
   local grid = character.grid
   if not grid then return false end
-  local fairy  -- scan instead of grid.find: a bare name may only match normal quality
+  local hatch  -- scan instead of grid.find: a bare name may only match normal quality
   for _, eq in pairs(grid.equipment) do
-    if eq.name == FAIRY_EQUIP then fairy = eq break end
+    if eq.name == HATCH_EQUIP then hatch = eq break end
   end
-  if not fairy then return false end
+  if not hatch then return false end
+  if not pocket.can_emergency_enter(player) then return false end
 
-  local position = fairy.position
-  local quality  = fairy.quality.name
-  grid.take({equipment = fairy})
-  grid.put({name = EMPTY_BOTTLE_EQUIP, position = position, quality = quality})
+  if not pocket.emergency_enter(player) then return false end
+  character.health = math.max(1, event.final_health + event.final_damage_amount)
+  for _, sticker in pairs(character.stickers or {}) do
+    if sticker.valid then sticker.destroy() end
+  end
 
-  character.health       = character.max_health
+  local position = hatch.position
+  local quality  = hatch.quality.name
+  grid.take({equipment = hatch})
+  grid.put({name = COLLAPSED_HATCH_EQUIP, position = position, quality = quality})
+
   character.destructible = false
-  storage.fairy_invuln   = storage.fairy_invuln or {}
-  storage.fairy_invuln[character.unit_number] = {
+  storage.hatch_invuln   = storage.hatch_invuln or {}
+  storage.hatch_invuln[character.unit_number] = {
     character = character,
-    expires   = game.tick + FAIRY_INVULN_TICKS,
+    expires   = game.tick + HATCH_INVULN_TICKS,
   }
-
-  local player = character.player
-  if player then
-    player.create_local_flying_text({text = {"armor-adventure.fairy-saved"}, create_at_cursor = false,
-      position = character.position, color = {r = 1, g = 0.6, b = 0.9}})
-    player.print({"armor-adventure.fairy-saved-detail"})
-  end
+  player.print({"armor-adventure.hatch-saved"})
   return true
 end
 
--- Ends fairy invulnerability. Cheap no-op while nobody is invulnerable.
+-- Ends safety hatch invulnerability. Cheap no-op while nobody is invulnerable.
 function M.on_tick_10()
-  local invuln = storage.fairy_invuln
+  local invuln = storage.hatch_invuln
   if not invuln or not next(invuln) then return end
   local tick = game.tick
   for id, entry in pairs(invuln) do
@@ -70,7 +77,7 @@ end
 
 -- Registered with a character-type filter.
 function M.on_entity_damaged(event)
-  if event.final_health <= 0 and try_fairy_save(event.entity) then return end
+  if event.final_health <= 0 and try_hatch_save(event) then return end
   if event.final_damage_amount < REGEN_HIT_THRESHOLD then return end
   local player = event.entity.player
   if not player then return end
@@ -94,7 +101,7 @@ end
 
 local COMBAT_ROBOPORT_TECH    = "operation-data-tap"
 local ROBOPORT_COOLDOWN_TICKS = 1800  -- 30s after a spawn
-local ROBOPORT_RETRY_TICKS    = 300   -- 5s after a check that found nothing
+local ROBOPORT_RETRY_TICKS    = 60    -- 1s after a check that found nothing
 
 -- Maps equipment name to the bot entity it spawns
 local COMBAT_ROBOPORT_BOTS = {
@@ -114,8 +121,7 @@ local ROBOPORT_STATS = {
 -- A worn Promethium Core deploys 50% more drones, rounded up (legendary: 7 -> 11).
 local CORE_DRONE_FACTOR = 1.5
 
--- owner: the entity the drones follow (a character, or the spider when nobody drives it).
--- A spider as owner is untested: if the engine refuses it, the drones fight unowned.
+-- owner: the entity the drones follow (the character, or the Promethium Spidertron).
 local function spawn_bots(host, owner, bot_name, quality_name, count)
   local stats = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
   for _ = 1, count do
@@ -159,16 +165,9 @@ local function run_roboports(grid, host, owner, next_check, boosts)
   end
 end
 
--- Driver's character if someone drives the spider, else the spider itself.
-local function spider_drone_owner(spider)
-  local driver = spider.get_driver()
-  if driver and driver.object_name == "LuaPlayer" then driver = driver.character end
-  if driver and driver.valid and driver.type == "character" then return driver end
-  return spider
-end
-
 -- Poll frequently so the roboport reacts quickly; cooldown is tracked in storage.
--- Spiders: one pass over the (tiny) Promethium Spidertron registry.
+-- Spiders: one pass over the (tiny) Promethium Spidertron registry. Their drones always
+-- belong to the spider: a remote driver's character can be anywhere on the map.
 function M.on_tick_30()
   for _, player in pairs(game.players) do
     local character = player.character
@@ -190,7 +189,7 @@ function M.on_tick_30()
       local cooldowns  = storage.spider_roboport_cooldowns
       local next_check = cooldowns[spider.unit_number] or {}
       cooldowns[spider.unit_number] = next_check
-      run_roboports(spider.grid, spider, spider_drone_owner(spider), next_check, nil)
+      run_roboports(spider.grid, spider, spider, next_check, nil)
     end
   end
 end

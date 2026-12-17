@@ -674,14 +674,19 @@ data:extend({{
   allow_productivity = true,
 }})
 
--- Bottled Fairy: unlocked by forge-promethium-armor. PLACEHOLDER cost (proof-of-concept recipe).
+-- Dimensional Safety Hatch: unlocked by its own tech. PLACEHOLDER cost. Hidden for now.
 data:extend({{
   type            = "recipe",
-  name            = "bottled-fairy",
+  name            = "dimensional-safety-hatch",
   enabled         = false,
+  hidden          = true,
   energy_required = 1,
-  ingredients     = {{type = "item", name = "electronic-circuit", amount = 1}},
-  results         = {{type = "item", name = "bottled-fairy", amount = 1}},
+  categories      = {"armor-forging"},
+  ingredients     = {
+    {type = "item", name = "dimensional-matrix", amount = 3},
+    {type = "item", name = "explosives",         amount = 3},
+  },
+  results         = {{type = "item", name = "dimensional-safety-hatch", amount = 1}},
 }})
 
 -- Prevent Castra Prime's Forge from re-categorizing our recipes.
@@ -706,7 +711,7 @@ do
     "personal-warp-pylon-equipment", "personal-warp-pylon-quality-upgrade",
     "vault-excavation-key",
     "vault-entry-extraction",
-    "bottled-fairy",
+    "dimensional-safety-hatch",
   }
   for _, name in ipairs(our_recipes) do
     local r = data.raw["recipe"][name]
