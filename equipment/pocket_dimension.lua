@@ -7,6 +7,7 @@ local M = {}
 
 local PD_HALF   = 32  -- interior half-width; playable area is 64×64 tiles
 local PDG_EQUIP = "pocket-dimension-generator"
+local PDG_EQUIP_INTENSIFIED = PDG_EQUIP .. "-intensified"  -- swapped in by a worn Promethium Core
 local PD_CHEST  = "pocket-dimension-chest"
 -- Ordered uncommon→legendary. Positions form a 20×20 square around the centre.
 local PD_CHEST_TIERS = {
@@ -107,7 +108,7 @@ local function find_pocket_generator(player)
   local grid = worn.grid
   if not grid then return nil end
   for _, eq in pairs(grid.equipment) do
-    if eq.name == PDG_EQUIP then return eq end
+    if eq.name == PDG_EQUIP or eq.name == PDG_EQUIP_INTENSIFIED then return eq end
   end
   return nil
 end

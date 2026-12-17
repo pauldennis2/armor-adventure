@@ -76,6 +76,7 @@ function M.activate(player)
     return
   end
   local eq = armor.find_equipment(player, PTS_EQUIP)
+          or armor.find_equipment(player, PTS_EQUIP .. "-intensified")  -- Promethium Core copy
   if not eq then
     player.print({"armor-adventure.time-stopper-no-equipment"})
     return

@@ -81,6 +81,16 @@ if best_gen == 0 then best_gen = 2500000 end  -- 2.5 MW fallback (vanilla fusion
 local pdg = data.raw["generator-equipment"]["pocket-dimension-generator"]
 if pdg then
   pdg.power = math.floor(best_gen * 1.5 / 1000) .. "kW"
+
+  -- Promethium Core: 50% more power. Swapped in by equipment/promethium_core.lua; takes out
+  -- as the normal generator.
+  local intensified = table.deepcopy(pdg)
+  intensified.name                    = "pocket-dimension-generator-intensified"
+  intensified.localised_name          = {"equipment-name.pocket-dimension-generator"}
+  intensified.take_result             = "pocket-dimension-generator"
+  intensified.hidden_in_factoriopedia = true
+  intensified.power                   = math.floor(best_gen * 1.5 * 1.5 / 1000) .. "kW"
+  data:extend({intensified})
 end
 
 -- personal-beacon variants are non-minable and must not have next_upgrade (other mods, e.g. Bob's, set it on all beacons).

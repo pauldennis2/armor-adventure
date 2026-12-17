@@ -3,6 +3,7 @@
 -- Promethium-only equipment is held over a grid that can't take it.
 
 local armor = require("lib.armor")
+local promethium_core = require("equipment.promethium_core")
 
 local M = {}
 
@@ -38,6 +39,8 @@ local UNIQUE_EQUIPMENT = {
   ["personal-tesla-turret-intensified"]              = "personal-tesla-turret",
   ["regenerative-plating-intensified"]               = "regenerative-plating",
   ["personal-fusion-roboport-equipment-intensified"] = "personal-fusion-roboport",
+  ["personal-time-stopper-intensified"]              = "personal-time-stopper",
+  ["pocket-dimension-generator-intensified"]         = "pocket-dimension-generator",
 }
 if HAS_RABBASCA then
   UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
@@ -99,17 +102,21 @@ end
 local HATCH_EQUIP = "dimensional-safety-hatch-equipment"
 local PDG_EQUIP   = "pocket-dimension-generator"
 
+-- First equipment in the grid whose name, ignoring the Promethium Core's "-intensified"
+-- copies, is `name`.
 local function find_in_grid(grid, name)
   for _, eq in pairs(grid.equipment) do
-    if eq.name == name then return eq end
+    if promethium_core.base_name(eq.name) == name then return eq end
   end
   return nil
 end
 
--- Equipment removed: taking out the generator takes the hatch out with it.
+-- Equipment removed: taking out the generator takes the hatch out with it. The core
+-- swapping the generator for its boosted copy (or back) is not a removal.
 function M.check_removed(event)
+  if promethium_core.swapping then return end
   local eq = event.equipment
-  local name = type(eq) == "string" and eq or eq.name
+  local name = promethium_core.base_name(type(eq) == "string" and eq or eq.name)
   local grid = event.grid
   if name ~= PDG_EQUIP or not (grid and grid.valid) or find_in_grid(grid, PDG_EQUIP) then return end
   local hatch = find_in_grid(grid, HATCH_EQUIP)

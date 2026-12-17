@@ -5,3 +5,6 @@ Personal heater (Cerys)
 CC reducer
 Intensifier - buffs many other devices
 Combo belt immunity and nightvision in 1x1
+
+Laser/shield matrix
+a 2x2 or 3x3 group that acts as one better unit

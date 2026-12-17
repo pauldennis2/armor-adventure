@@ -9,12 +9,13 @@ Date: 2026-12-17
       generator's quality.
     - Promethium Core, "the Intensifier": boosts other equipment in the same armor of its quality
       or lower. The Personal Tesla Turret fires 50% faster, Regenerative Plating regenerates three
-      times as fast, the Personal Combat Roboport gets 50% more drones, the Personal Fusion
-      Roboport twice the robots, and the Resistance Field Generator weakens slows a further 20%.
-      Made from promethium asteroid chunks, a cryo core and Superheated Promethium Slurry, which
-      the foundry makes from promethium dust and lava.
-    - Resistance Field Generator, "the Juggernaut": weakens slows and stuns on the wearer, more so
-      at higher quality; stuns become heavy slows. Built around a demolisher heart, which its
+      times as fast, the Pocket Dimension Generator makes 50% more power, the Personal Time
+      Stopper's battery holds twice as much, the Personal Combat Roboport gets 50% more drones,
+      the Personal Fusion Roboport twice the robots, and the Resistance Field Generator reduces
+      stuns and slows a further 20%. Made from promethium asteroid chunks, a cryo core and
+      Superheated Promethium Slurry, which the foundry makes from promethium dust and lava.
+    - Resistance Field Generator, "the Juggernaut": reduces the effect magnitude of stuns and
+      slows on the wearer, more so at higher quality. Built around a demolisher heart, which its
       research also lets you reconstruct from heart fragments.
   Features:
     - Personal Fridge: a research that makes spoilage in your main inventory progress at half
@@ -30,6 +31,8 @@ Date: 2026-12-17
     - All Promethium Armor equipment is crafted in the Armor Forging Station.
     - Script-driven equipment no longer shows meaningless stats such as "Inventory size bonus: 0"
       in its tooltip.
+    - With Moshine installed, the train-circling check is far cheaper: it no longer searches the
+      whole Moshine surface for locomotives 20 times a second.
   Bugfixes:
     - Fixed Regenerative Plating research costing 2 utility and 2 space science packs per unit.
     - Fixed a possible crash when the Personal Tesla Turret hit an enemy on a different surface

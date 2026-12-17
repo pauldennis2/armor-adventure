@@ -23,6 +23,7 @@ local panglia  = HAS_PANGLIA  and require("quests.panglia")  or nil
 local rabbasca = HAS_RABBASCA and require("quests.rabbasca") or nil
 local tenebris = HAS_TENEBRIS and require("quests.tenebris") or nil
 local promethium_spider = require("equipment.promethium_spider")
+local void_exposure     = require("equipment.void_exposure")
 
 local M = {}
 
@@ -185,9 +186,15 @@ local BUILT_FILTER = {
 if HAS_RABBASCA then
     table.insert(BUILT_FILTER, {filter = "name", name = "vault-entry-portal"})
 end
+-- Not a quest: machines that could make void energy (equipment/void_exposure.lua registry).
+for _, f in ipairs(void_exposure.built_filter()) do table.insert(BUILT_FILTER, f) end
+
 local function on_entity_built(event)
-    local name = event.entity.name
-    if     name == promethium_spider.NAME  then promethium_spider.on_grid_changed(event.entity)
+    local entity = event.entity or event.destination  -- on_entity_cloned has destination
+    if not (entity and entity.valid) then return end
+    local name = entity.name
+    void_exposure.on_built(entity)
+    if     name == promethium_spider.NAME  then promethium_spider.on_grid_changed(entity)
     elseif name == "harvester"             then gleba.register_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.register_emitter(event.entity, event.player_index)
     elseif name == "aquilo-elevator-shaft" then aquilo.register_elevator(event.entity); refresh()
@@ -212,6 +219,14 @@ end
 script.on_event(defines.events.on_built_entity,       on_entity_built, BUILT_FILTER)
 script.on_event(defines.events.on_robot_built_entity, on_entity_built, BUILT_FILTER)
 script.on_event(defines.events.script_raised_built,   on_entity_built, BUILT_FILTER)
+-- Only the void-energy registry needs these (platform hub construction, script revives,
+-- clones); the quest entities can't be built that way, and on_built ignores everything else.
+local VOID_FILTER = void_exposure.built_filter()
+if #VOID_FILTER > 0 then
+    script.on_event(defines.events.on_space_platform_built_entity, on_entity_built, VOID_FILTER)
+    script.on_event(defines.events.script_raised_revive,           on_entity_built, VOID_FILTER)
+    script.on_event(defines.events.on_entity_cloned,               on_entity_built, VOID_FILTER)
+end
 
 local MINED_FILTER = {
     {filter = "name", name = "harvester"},

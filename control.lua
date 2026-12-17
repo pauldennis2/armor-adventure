@@ -87,6 +87,7 @@ script.on_configuration_changed(function()
   end
   rules.enforce_quality_gates_all_players()
   promethium_spider.rescan()
+  void_exposure.rescan()
   exploration.reveal_all_forces()
   time_stopper.redraw_all()
   quests.on_configuration_changed()

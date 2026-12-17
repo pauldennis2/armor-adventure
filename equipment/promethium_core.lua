@@ -21,6 +21,8 @@ local INTENSIFIED = {
   ["personal-tesla-turret"] = "personal-tesla-turret-intensified",
   ["regenerative-plating"]  = "regenerative-plating-intensified",
   ["personal-fusion-roboport-equipment"] = "personal-fusion-roboport-equipment-intensified",
+  ["personal-time-stopper"]      = "personal-time-stopper-intensified",       -- 2x battery
+  ["pocket-dimension-generator"] = "pocket-dimension-generator-intensified",  -- +50% power
 }
 local NORMAL = {}
 for normal, boosted in pairs(INTENSIFIED) do NORMAL[boosted] = normal end
@@ -29,6 +31,10 @@ for normal, boosted in pairs(INTENSIFIED) do NORMAL[boosted] = normal end
 function M.base_name(eq_name)
   return NORMAL[eq_name] or eq_name
 end
+
+-- True while swap() has taken a piece out and not yet put its copy in: the equipment
+-- removed event from that take is not a real removal (rules.lua ignores it).
+M.swapping = false
 
 -- Equipment whose state follows the core: the core itself and everything it swaps.
 function M.is_related(eq_name)
@@ -59,8 +65,10 @@ local function swap(grid, eq, new_name)
   if not prototypes.equipment[new_name] then return end
   local position, quality = eq.position, eq.quality.name
   local energy, shield = eq.energy, eq.shield
+  M.swapping = true
   grid.take({equipment = eq})
   local new = grid.put({name = new_name, position = position, quality = quality})
+  M.swapping = false
   if not new then return end
   new.energy = math.min(energy, new.max_energy)
   if new.max_shield > 0 then new.shield = math.min(shield, new.max_shield) end

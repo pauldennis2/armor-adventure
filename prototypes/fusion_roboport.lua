@@ -19,6 +19,7 @@ local BOT             = "personal-fusion-construction-robot"
 local EQUIP           = "personal-fusion-roboport-equipment"
 local ITEM            = "personal-fusion-roboport"
 local BOT_SPOIL_TICKS = 30 * 60   -- 30 s outside the player's main inventory
+local TINT            = {r = 0.35, g = 1, b = 0.8, a = 1}  -- green-aqua placeholder
 
 local vesta_bot_entity = data.raw["construction-robot"]["fusion-construction-robot"]
 local vesta_bot_item   = data.raw["item"]["fusion-construction-robot"]
@@ -57,11 +58,14 @@ equip.robot_limit            = 4   -- scales by quality to 4/5/6/7/10; the scrip
 equip.construction_radius    = 0
 equip.charging_station_count = 0
 equip.charging_offsets       = nil
+-- Placeholder look: the Mk2 roboport tinted green-aqua (item, grid sprite, tech).
+equip.sprite                 = table.deepcopy(equip.sprite)
+equip.sprite.tint            = TINT
 
 local item = {
   type                      = "item",
   name                      = ITEM,
-  icon                      = "__base__/graphics/icons/personal-roboport-mk2-equipment.png",
+  icons                     = {{icon = "__base__/graphics/icons/personal-roboport-mk2-equipment.png", tint = TINT}},
   place_as_equipment_result = EQUIP,
   subgroup                  = "armor-adventure-equipment",
   order                     = "g[personal-fusion-roboport]",
@@ -94,8 +98,7 @@ end
 local tech = {
   type          = "technology",
   name          = ITEM,
-  icon          = "__base__/graphics/technology/personal-roboport-mk2-equipment.png",
-  icon_size     = 256,
+  icons         = {{icon = "__base__/graphics/technology/personal-roboport-mk2-equipment.png", icon_size = 256, tint = TINT}},
   prerequisites = prereqs,
   unit = {
     count = 10000,

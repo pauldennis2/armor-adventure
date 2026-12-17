@@ -10,6 +10,9 @@
 --   * Personal Combat Roboport: 50% more drones (script).
 --   * Personal Fusion Roboport (Vesta): twice the bots. Script hands out the bots; the
 --     "-intensified" copy below doubles the robot limit so they can all fly.
+--   * Personal Time Stopper: battery holds twice as much (copy below).
+--   * Pocket Dimension Generator: 50% more power ("pocket-dimension-generator-intensified",
+--     data-final-fixes.lua, after the generator's own power is computed).
 -- The intensified copies take out as the normal item, so the swap never shows in inventory.
 --
 -- Crafting chain: promethium chunk -> promethium dust (crusher) -> superheated promethium
@@ -45,6 +48,18 @@ if pfr then
   data:extend({big})
 end
 
+-- Personal Time Stopper: its battery holds twice as much.
+local pts = data.raw["battery-equipment"]["personal-time-stopper"]
+if pts then
+  local deep = table.deepcopy(pts)
+  deep.name                    = "personal-time-stopper-intensified"
+  deep.localised_name          = {"equipment-name.personal-time-stopper"}
+  deep.take_result             = "personal-time-stopper"
+  deep.hidden_in_factoriopedia = true
+  deep.energy_source.buffer_capacity = "2GJ"  -- normal: 1GJ (prototypes/equipment.lua)
+  data:extend({deep})
+end
+
 data:extend({
   {
     type             = "fluid",
@@ -66,6 +81,7 @@ data:extend({
     subgroup           = "armor-adventure-materials",
     order              = "z[superheated-promethium-slurry]",
     allow_productivity = true,
+    allow_quality      = false,  -- fluid-only result: quality means nothing (vanilla does the same)
     ingredients = {
       {type = "item",  name = "promethium-dust", amount = 5},
       {type = "fluid", name = "lava",            amount = 500},

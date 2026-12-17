@@ -21,12 +21,13 @@
 -- Work is detected the way bots would find it: entities in the construction area of the
 -- host's logistic cell. The fusion roboport has no area of its own, so this is the
 -- area of the host's other personal roboports; without one there is never any work.
--- Jobs the bots can't do (e.g. a ghost whose item isn't in the inventory) still count, so
--- the bots stay out of the inventory only once the area is clear.
+-- Only jobs the bots can do count: a ghost, upgrade or item request whose item isn't in
+-- the inventory is ignored, so bots don't sit in the inventory waiting for it.
 --
--- Cost per host, once a second: up to three count_entities_filtered calls with limit = 1
--- over the construction area (they stop at the first hit), and one pass over the
--- inventory. Nothing for players or spiders without it.
+-- Cost per host, once a second: two count_entities_filtered calls with limit = 1 over the
+-- construction area, up to three find_entities_filtered calls of at most MAX_CHECKED
+-- entities each (they stop at the first doable job), and one pass over the inventory.
+-- Nothing for players or spiders without it.
 
 local armor = require("lib.armor")
 
@@ -38,8 +39,9 @@ local BOT         = "personal-fusion-construction-robot"
 
 local ACTIVE = script.active_mods["skewer_planet_vesta"] ~= nil
 
--- Entity types that are themselves a construction job.
-local JOB_TYPES = {"entity-ghost", "tile-ghost", "item-request-proxy", "deconstructible-tile-proxy"}
+-- Ghosts, upgrades and item requests checked per kind, per second, before giving up: a
+-- huge blueprint none of which can be built yet costs at most this many reads.
+local MAX_CHECKED = 50
 
 -- The fusion roboport in the grid (normal or intensified), else nil.
 local function grid_state(grid)
@@ -93,8 +95,45 @@ local function deployed_bots(entity)
     return list
 end
 
--- Is there construction work in the host's personal construction area?
-local function has_work(entity)
+-- Does the inventory hold what the bots would build `proto` (entity or tile) with, at
+-- `quality`? Bots use the first item in items_to_place_this.
+local function can_place(inv, proto, quality)
+    local items = proto and proto.items_to_place_this
+    local first = items and items[1]
+    return first ~= nil and inv.get_item_count({name = first.name, quality = quality}) >= (first.count or 1)
+end
+
+local function ghost_doable(inv, ghost)
+    return can_place(inv, ghost.ghost_prototype, ghost.quality.name)
+end
+
+local function upgrade_doable(inv, entity)
+    local target, quality = entity.get_upgrade_target()
+    return target ~= nil and can_place(inv, target, quality and quality.name or "normal")
+end
+
+local function proxy_doable(inv, proxy)
+    if next(proxy.removal_plan or {}) then return true end  -- taking items out always works
+    for _, req in pairs(proxy.item_requests or {}) do
+        if inv.get_item_count({name = req.name, quality = req.quality}) > 0 then return true end
+    end
+    return false
+end
+
+-- Is any of these entities a job the bots can do?
+local function any_doable(surface, filter, inv, doable)
+    filter.limit = MAX_CHECKED
+    for _, e in pairs(surface.find_entities_filtered(filter)) do
+        if e.valid and doable(inv, e) then return true end
+    end
+    return false
+end
+
+-- Is there construction work the bots can actually do in the host's personal construction
+-- area? Ghosts, upgrades and item requests only count if the inventory holds the items:
+-- otherwise the bots would sit in the inventory with nothing to do (playtest 2026-12-17).
+local function has_work(entity, inv)
+    if not inv then return false end
     local cell = entity.logistic_cell
     if not cell then return false end
     local r = cell.construction_radius
@@ -103,9 +142,11 @@ local function has_work(entity)
     local area = {{p.x - r, p.y - r}, {p.x + r, p.y + r}}
     local surface = entity.surface
     local force = entity.force
-    return surface.count_entities_filtered({area = area, force = force, type = JOB_TYPES, limit = 1}) > 0
-        or surface.count_entities_filtered({area = area, to_be_deconstructed = true, limit = 1}) > 0
-        or surface.count_entities_filtered({area = area, force = force, to_be_upgraded = true, limit = 1}) > 0
+    return surface.count_entities_filtered({area = area, to_be_deconstructed = true, limit = 1}) > 0
+        or surface.count_entities_filtered({area = area, force = force, type = "deconstructible-tile-proxy", limit = 1}) > 0
+        or any_doable(surface, {area = area, force = force, type = {"entity-ghost", "tile-ghost"}}, inv, ghost_doable)
+        or any_doable(surface, {area = area, force = force, to_be_upgraded = true}, inv, upgrade_doable)
+        or any_doable(surface, {area = area, force = force, type = "item-request-proxy"}, inv, proxy_doable)
 end
 
 local function refresh_spoil(inv)
@@ -135,7 +176,7 @@ end
 local function update(host, state)  -- state: the roboport equipment (grid_state)
     local inv = host.inv
     local out = #deployed_bots(host.entity)
-    if has_work(host.entity) then
+    if has_work(host.entity, inv) then
         local in_inv = inv and inv.get_item_count(BOT) or 0
         local have = out + in_inv
         -- A Promethium Core of this roboport's quality or better swaps in the intensified

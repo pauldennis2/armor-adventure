@@ -1,20 +1,21 @@
 -- Pocket Dimension Generator materials (runtime: equipment/void_exposure.lua).
 --
---   void energy (chemical plant, no ingredients) -- only on a space platform at least
---     VOID_EXPOSURE_DISTANCE km from the solar system edge toward the Shattered Planet
+--   void energy (chemical plant, no ingredients) -- space platforms only; script pauses the
+--     machines unless the platform is at least 100,000 km from the solar system edge
+--     toward the Shattered Planet
 --   promethium dust + void energy -> void dust (chemical plant)
 --   void dust + low density structure + processing unit -> dimensional matrix
 --
--- "void-exposure" is a surface property that script sets to 1 on platforms in that stretch
--- (0 everywhere else); the void energy recipe requires it, so the engine stops it, and
--- won't let it be set, anywhere else. Void energy can't be barrelled, so void dust is made
--- on the platform too. Icons, craft times and the void energy yield are placeholders.
+-- The recipe's surface conditions are vanilla's "space only" (no gravity, no pressure), so
+-- it can be chosen on any platform at any time. An earlier version gated it with a
+-- script-set surface property; the recipe GUI still refused it in range (playtest
+-- 2026-12-17). Void energy can't be barrelled, so void dust is made on the platform too.
+-- Icons, craft times and the void energy yield are placeholders.
 
 local VOID_TINT   = {r = 0.35, g = 0.2, b = 0.6, a = 1}
 local MATRIX_TINT = {r = 0.6, g = 0.4, b = 1, a = 1}
 
 data:extend({
-  {type = "surface-property", name = "void-exposure", default_value = 0},
   {
     type                = "fluid",
     name                = "void-energy",
@@ -52,7 +53,11 @@ data:extend({
     order              = "z[void-a-energy]",
     ingredients        = {},
     results            = {{type = "fluid", name = "void-energy", amount = 50}},
-    surface_conditions = {{property = "void-exposure", min = 1}},
+    allow_quality      = false,  -- fluid-only result
+    surface_conditions = {
+      {property = "gravity",  min = 0, max = 0},
+      {property = "pressure", min = 0, max = 0},
+    },
     castra_prime_ignore = true,
   },
   {
