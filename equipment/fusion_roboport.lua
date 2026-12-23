@@ -197,16 +197,20 @@ local function update(host, state)  -- state: the roboport equipment (grid_state
 end
 
 -- Equip / unequip / respawn / surface change.
+-- No character (riding a cargo pod, for one) says nothing about the armor: the
+-- registration stays as it is and on_tick_60 picks the player up once the character is
+-- back. Dropping it here lost the player for good on landing (Carnova, 2026-12-19).
 function M.sync(player)
     if not ACTIVE or not (player and player.valid) then return end
     local host = player_host(player)
-    local state = host and grid_state(host.grid)
+    if not host then return end
+    local state = grid_state(host.grid)
     if state then
         wearers()[player.index] = true
         update(host, state)
     elseif wearers()[player.index] then
         wearers()[player.index] = nil
-        if host then take_away(host) end
+        take_away(host)
     end
 end
 
@@ -229,14 +233,17 @@ function M.on_tick_60()
     if w and next(w) then
         for player_index in pairs(w) do
             local player = game.get_player(player_index)
-            local host = player and player_host(player)
+            local host = player and player.valid and player_host(player)
             local state = host and grid_state(host.grid)
             if state then
                 update(host, state)
-            else
-                w[player_index] = nil
-                if host then take_away(host) end
+            elseif not (player and player.valid) then
+                w[player_index] = nil  -- player removed from the game
+            elseif host then
+                w[player_index] = nil  -- unequipped
+                take_away(host)
             end
+            -- else no character for now (cargo pod): keep the player, see M.sync
         end
     end
 

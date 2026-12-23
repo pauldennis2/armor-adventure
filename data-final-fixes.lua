@@ -469,6 +469,34 @@ for type_name in pairs(defines.prototypes.equipment) do
   end
 end
 
+-- ─── Promethium Core description ─────────────────────────────────────────────────────
+-- List only the boosts for equipment this load can actually craft: several pieces come
+-- from optional planet mods (tesla: Moshine, time stopper: Panglia, combat roboport:
+-- Castra, fusion roboport: Vesta). Each bullet key starts with its own line break.
+do
+  local core_item = data.raw["item"]["promethium-core-equipment"]
+  if core_item then
+    local BOOSTS = {  -- recipe that makes the boosted equipment -> locale key
+      {"personal-tesla-turret",      "core-boost-tesla"},
+      {"regenerative-plating",       "core-boost-regen"},
+      {"pocket-dimension-generator", "core-boost-pdg"},
+      {"personal-time-stopper",      "core-boost-time-stopper"},
+      {"personal-combat-roboport",   "core-boost-combat-roboport"},
+      {"personal-fusion-roboport",   "core-boost-fusion-roboport"},
+      {"resistance-field-generator-equipment", "core-boost-rfg"},
+    }
+    local desc = {"", {"armor-adventure.core-intro"}}
+    for _, boost in ipairs(BOOSTS) do
+      local recipe = data.raw["recipe"][boost[1]]
+      if recipe and not recipe.hidden then
+        desc[#desc + 1] = {"armor-adventure." .. boost[2]}
+      end
+    end
+    desc[#desc + 1] = {"armor-adventure.core-outro"}
+    core_item.localised_description = desc
+  end
+end
+
 -- ─── Personal Tesla Turret damage research ───────────────────────────────────────────
 -- The turret has its own ammo category (prototypes/equipment.lua): every "tesla" damage
 -- bonus gives it TESLA_RESEARCH_SHARE as much. Its damage is dealt by script, which reads
