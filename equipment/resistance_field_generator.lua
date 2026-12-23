@@ -2,7 +2,8 @@
 --
 -- Weakens crowd-control stickers on the wearer: a slow is made 10/20/30/40/50% weaker by
 -- quality, +20 points with a Promethium Core of the generator's quality or better. Duration
--- is unchanged. A stun becomes a heavy slow.
+-- is unchanged. A stun becomes a heavy slow. In a Promethium Spidertron / Warpotron grid it
+-- protects the spider instead (vehicle slows included), without the core bonus.
 --
 -- Event-driven, no polling: data-final-fixes.lua sets trigger_created_entity on every
 -- create-sticker effect that applies a CC sticker, so the engine raises
@@ -38,10 +39,25 @@ local function is_cc(name)
   return cc_stickers[name]
 end
 
+-- player is nil for a spider: the Promethium Core doesn't fit its grid, so no core bonus.
 local function reduction_pct(player, quality)
   local pct = REDUCTION[quality.level] or MAX
-  if promethium_core.boosts(player, quality) then pct = pct + CORE_BONUS end
+  if player and promethium_core.boosts(player, quality) then pct = pct + CORE_BONUS end
   return pct
+end
+
+-- The generator protecting `target`, and the player whose core may boost it: a character's
+-- worn armor, or a Promethium Spidertron / Warpotron's own grid.
+local function find_generator(target)
+  if target.type == "character" then
+    local player = target.player
+    return player and armor.find_equipment(player, M.EQUIP), player
+  end
+  if target.type == "spider-vehicle" then
+    local grid = target.grid
+    return grid and grid.find(M.EQUIP), nil
+  end
+  return nil, nil
 end
 
 function M.on_trigger_created_entity(event)
@@ -50,10 +66,8 @@ function M.on_trigger_created_entity(event)
   local base = sticker.name
   if not is_cc(base) then return end
   local target = sticker.sticked_to
-  if not (target and target.valid and target.type == "character") then return end
-  local player = target.player
-  if not player then return end
-  local eq = armor.find_equipment(player, M.EQUIP)
+  if not (target and target.valid) then return end
+  local eq, player = find_generator(target)
   if not eq then return end
 
   local copy_name = base .. "-cc-reduced-" .. reduction_pct(player, eq.quality)

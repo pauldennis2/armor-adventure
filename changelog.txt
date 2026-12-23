@@ -1,4 +1,33 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.7.0
+Date: 2026-12-23
+  Major Features:
+    - With Rabbasca Underground installed, the Promethium Warpotron: a larger, faster Warpotron
+      reforged with promethium armor parts. It needs no fuel and has a 12×10 equipment grid,
+      6000 health, self-repair and a 30-slot trunk. Its own warp drive jumps to any planet
+      you have unlocked, landing where it last left that planet (or at your cargo landing pad),
+      and can also open a back door into Rabbasca Underground at the warp stabilizer site.
+      60 second cooldown between warps, shown in its window.
+    - Unobtanium Core: one of a kind, needed for the Promethium Warpotron. Craft a Cryovault
+      Unobtanium Key from warpfield science packs and a cryovault access card, and use it at
+      the Aquilo cryovault's card reader. A new core is only issued once the Warpotron built
+      from the last one has been destroyed.
+    - Matrix Laser Defense: nine personal laser defenses fused into one 4×4 piece of equipment
+      for the Promethium Armor and the Warpotron. Fires three times as fast for three times the
+      damage, with a thicker purple beam.
+  Features:
+    - Spider locator shortcut and hotkey (unbound by default): prints where your Promethium
+      Warpotrons are, with a map ping.
+    - Warpfield science packs can be recycled into themselves, so packs brought up from the
+      Underground can be raised in quality.
+    - The Resistance Field Generator fits the Promethium Warpotron and protects it, vehicle
+      slows included (without the Promethium Core bonus).
+  Bugfixes:
+    - Fixed modules disappearing from the Personal Beacon and Personal Biobeacon, when the
+      beacon was refreshed while you rode a cargo pod or when your inventory was full.
+    - Fusion construction robots that fall too far behind their owner (a Warpotron outruns
+      them) are recalled with their cargo instead of holding up the cleanup.
+---------------------------------------------------------------------------------------------------
 Version: 0.6.0
 Date: 2026-12-17
   Major Features:

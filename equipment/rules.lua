@@ -34,6 +34,7 @@ local UNIQUE_EQUIPMENT = {
   ["personal-fusion-roboport-equipment"]  = "personal-fusion-roboport",
   ["promethium-core-equipment"]           = "promethium-core",
   ["resistance-field-generator-equipment"] = "resistance-field-generator",
+  ["matrix-laser-defense-equipment"]      = "matrix-laser-defense",
   ["personal-radiative-heater-equipment"] = "personal-radiative-heater",  -- Cerys only
   -- Promethium Core's swapped-in copies count as the equipment they replace.
   ["personal-tesla-turret-intensified"]              = "personal-tesla-turret",
@@ -62,6 +63,7 @@ local UNIQUE_GROUP_LABEL = {
   ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
   ["promethium-core"]             = {"item-name.promethium-core-equipment"},
   ["resistance-field-generator"]  = {"item-name.resistance-field-generator-equipment"},
+  ["matrix-laser-defense"]        = {"item-name.matrix-laser-defense-equipment"},
   ["personal-radiative-heater"]   = {"item-name.personal-radiative-heater-equipment"},
 }
 

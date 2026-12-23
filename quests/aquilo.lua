@@ -12,6 +12,8 @@
 --   products_finished every ~59 ticks and shows a [item=concrete] X/100 counter.
 --   At 100 cycles: shaft is replaced by aquilo-elevator-complete placeholder.
 
+local promethium_spider = require("equipment.promethium_spider")
+
 local aquilo = {}
 
 -- Phase 1 constants
@@ -425,6 +427,7 @@ function aquilo.get_or_create_depot_surface()
         vault.destructible = false
         vault.insert({name = "cryovault-access-card", count = 1})
     end
+    aquilo.place_unobtanium_key(surface)
 
     -- Vault card reader: player inserts access card, closes chest; script does quality-matched swap.
     local reader = surface.create_entity({
@@ -450,6 +453,20 @@ function aquilo.get_or_create_depot_surface()
     setup_depot_puzzles(surface)
 
     return surface
+end
+
+-- The cryovault also holds the (single, reusable) Cryovault Unobtanium Key. Put in once
+-- per game: at depot creation, or on configuration change for depots made before it.
+function aquilo.place_unobtanium_key(surface)
+    storage.aquilo_depot = storage.aquilo_depot or {}
+    if storage.aquilo_depot.unobtanium_key_placed then return end
+    if not prototypes.item[promethium_spider.UNOBTANIUM_KEY] then return end
+    surface = surface or game.surfaces[DEPOT_SURFACE_NAME]
+    if not (surface and surface.valid) then return end
+    local vault = surface.find_entities_filtered({name = "cryovault-chest", limit = 1})[1]
+    if vault and vault.insert({name = promethium_spider.UNOBTANIUM_KEY, count = 1}) > 0 then
+        storage.aquilo_depot.unobtanium_key_placed = true
+    end
 end
 
 function aquilo.descend_to_depot(player)
@@ -670,9 +687,39 @@ function aquilo.on_entity_gui_closed(player, entity)
                         tech.researched = true
                     end
                 end
+            elseif stack.valid_for_read and stack.name == promethium_spider.UNOBTANIUM_KEY then
+                aquilo.use_unobtanium_key(player, entity, stack)
             end
         end
     end
+end
+
+-- Puts an item in the player's inventory, spilling what doesn't fit at their feet, or at
+-- the reader if the player is gone.
+local function give_or_spill(player, entity, item)
+    local inserted = (player and player.valid and player.character) and player.insert(item) or 0
+    if inserted >= item.count then return end
+    item.count = item.count - inserted
+    local surface, position = entity.surface, entity.position
+    if player and player.valid and player.character then
+        surface, position = player.physical_surface, player.physical_position
+    end
+    surface.spill_item_stack({position = position, stack = item, enable_looted = true, allow_belts = false})
+end
+
+-- The Unobtanium Key in the card reader: an Unobtanium Core of the key's quality, if none
+-- is out there (promethium_spider.can_issue_core). The key always comes back.
+function aquilo.use_unobtanium_key(player, reader, stack)
+    local quality = stack.quality.name
+    stack.clear()
+    if promethium_spider.can_issue_core() then
+        promethium_spider.on_core_issued()
+        give_or_spill(player, reader, {name = promethium_spider.UNOBTANIUM_CORE, count = 1, quality = quality})
+        if player and player.valid then player.print({"armor-adventure.unobtanium-key-accepted"}) end
+    elseif player and player.valid then
+        player.print({"armor-adventure.unobtanium-key-refused"})
+    end
+    give_or_spill(player, reader, {name = promethium_spider.UNOBTANIUM_KEY, count = 1, quality = quality})
 end
 
 return aquilo

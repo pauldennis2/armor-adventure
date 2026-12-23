@@ -64,7 +64,7 @@ local function get_tesla_source(event, surface)
     local function check_entity(entity)
         if not (entity and entity.valid) then return end
         if entity.type == "character" then return check_player(entity.player) end
-        if entity.name == promethium_spider.NAME then return check_spider(entity) end
+        if promethium_spider.is_spider_name(entity.name) then return check_spider(entity) end
     end
     local f, c, q = check_entity(event.cause)
     if f then return f, c, q end

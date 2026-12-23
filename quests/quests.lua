@@ -99,6 +99,7 @@ function M.on_configuration_changed()
     -- Migrate puzzle state and initial signals for existing depot surfaces.
     if game.surfaces["aquilo-fulgoran-depot"] then
         aquilo.migrate_depot_puzzles()
+        aquilo.place_unobtanium_key()  -- depots made before the key existed
     end
 end
 
@@ -181,8 +182,10 @@ local BUILT_FILTER = {
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "aquilo-elevator-shaft"},
     {filter = "name", name = "massive-lightning-collector"},
-    {filter = "name", name = promethium_spider.NAME},  -- not a quest: equipment registry
 }
+for _, name in ipairs(promethium_spider.NAMES) do  -- not a quest: equipment registry
+    table.insert(BUILT_FILTER, {filter = "name", name = name})
+end
 if HAS_RABBASCA then
     table.insert(BUILT_FILTER, {filter = "name", name = "vault-entry-portal"})
 end
@@ -194,7 +197,7 @@ local function on_entity_built(event)
     if not (entity and entity.valid) then return end
     local name = entity.name
     void_exposure.on_built(entity)
-    if     name == promethium_spider.NAME  then promethium_spider.on_grid_changed(entity)
+    if     promethium_spider.is_spider_name(name) then promethium_spider.on_grid_changed(entity)
     elseif name == "harvester"             then gleba.register_harvester(event.entity)
     elseif name == "pheromone-emitter"     then nauvis.register_emitter(event.entity, event.player_index)
     elseif name == "aquilo-elevator-shaft" then aquilo.register_elevator(event.entity); refresh()
@@ -292,6 +295,9 @@ local entity_died_filter = {
     {filter = "name", name = "big-worm-turret"},
     {filter = "name", name = "aquilo-elevator-shaft"},
 }
+for _, name in ipairs(promethium_spider.NAMES) do  -- frees the Unobtanium Core slot
+    table.insert(entity_died_filter, {filter = "name", name = name})
+end
 if HAS_CASTRA then
     table.insert(entity_died_filter, {filter = "name", name = "data-collector"})
     table.insert(entity_died_filter, {filter = "name", name = "simulac-commander"})
@@ -304,7 +310,9 @@ end
 
 script.on_event(defines.events.on_entity_died, function(event)
     local name = event.entity.name
-    if name == "harvester" then
+    if promethium_spider.is_spider_name(name) then
+        promethium_spider.on_spider_died(event.entity)
+    elseif name == "harvester" then
         gleba.on_entity_died(event)
     elseif name == "big-demolisher" then
         vulcanus.on_big_demolisher_died(event.entity)

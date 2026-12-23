@@ -6,7 +6,9 @@
 --     item requests): top up to the target, counting bots in the inventory and bots out
 --     working, so bots destroyed by enemies come back.
 --   * No work, and all our bots are back in the inventory: take them away.
---   * No work, but bots still out: wait for them to come home.
+--   * No work, but bots still out: wait for them to come home, at most 20 s.
+--   * A bot that strayed too far from its host (outrun by a Warpotron) is recalled:
+--     destroyed, its cargo handed to the host. See live_bots.
 --   * Our bots in the main inventory get their spoil timer reset.
 -- Unequip: remove our bots from the inventory and destroy any that are out. Death: destroy
 -- the ones that are out; the ones in the inventory go to the corpse and spoil there.
@@ -26,7 +28,8 @@
 --
 -- Cost per host, once a second: two count_entities_filtered calls with limit = 1 over the
 -- construction area, up to three find_entities_filtered calls of at most MAX_CHECKED
--- entities each (they stop at the first doable job), and one pass over the inventory.
+-- entities each (they stop at the first doable job), one pass over the inventory, and a
+-- distance check per bot out (at most 20).
 -- Nothing for players or spiders without it.
 
 local armor = require("lib.armor")
@@ -171,12 +174,77 @@ end
 local function take_away(host)
     for _, bot in ipairs(deployed_bots(host.entity)) do bot.destroy() end
     remove_inventory_bots(host.inv)
+    if storage.fusion_bot_idle then storage.fusion_bot_idle[host.entity.unit_number] = nil end
+end
+
+-- Bots that can't make it home: the Promethium Warpotron outruns them (26 tiles/s), and
+-- they used to keep flying for a minute or more, holding off the cleanup and counting
+-- towards the target (playtest 2026-12-23). A bot farther than STRAY_FACTOR × the
+-- construction radius from its host is stranded; once there is no work, the host waits
+-- at most IDLE_GRACE_TICKS for the rest. Either way the bot is destroyed and what it
+-- carries goes to the host's inventory, or onto the ground there if that is full.
+local STRAY_FACTOR     = 2
+local IDLE_GRACE_TICKS = 20 * 60
+
+local function recall(bot, host)
+    local cargo = bot.get_inventory(defines.inventory.robot_cargo)
+    if cargo and host.inv then
+        for i = 1, #cargo do
+            local stack = cargo[i]
+            if stack.valid_for_read then
+                local inserted = host.inv.insert(stack)
+                if inserted < stack.count then
+                    host.entity.surface.spill_item_stack({position = host.entity.position,
+                        stack = {name = stack.name, count = stack.count - inserted, quality = stack.quality.name},
+                        enable_looted = true, allow_belts = false})
+                end
+            end
+        end
+    end
+    bot.destroy()
+end
+
+-- The bots still out after recalling the stranded ones.
+local function live_bots(host)
+    local bots = deployed_bots(host.entity)
+    local cell = host.entity.logistic_cell
+    local r = cell and cell.construction_radius
+    if not (r and r > 0) then return bots end
+    local max_sq = (STRAY_FACTOR * r) ^ 2
+    local p, kept = host.entity.position, {}
+    for _, bot in ipairs(bots) do
+        local b = bot.position
+        if (b.x - p.x) ^ 2 + (b.y - p.y) ^ 2 > max_sq then recall(bot, host)
+        else kept[#kept + 1] = bot end
+    end
+    return kept
+end
+
+-- Tick the host last had no work while bots were out (unit_number -> tick).
+local function idle_since()
+    storage.fusion_bot_idle = storage.fusion_bot_idle or {}
+    return storage.fusion_bot_idle
 end
 
 local function update(host, state)  -- state: the roboport equipment (grid_state)
     local inv = host.inv
-    local out = #deployed_bots(host.entity)
-    if has_work(host.entity, inv) then
+    local bots = live_bots(host)
+    local out = #bots
+    local id = host.entity.unit_number
+    local working = has_work(host.entity, inv)
+    if working or out == 0 then
+        idle_since()[id] = nil
+    else
+        local since = idle_since()[id]
+        if not since then
+            idle_since()[id] = game.tick
+        elseif game.tick - since >= IDLE_GRACE_TICKS then
+            for _, bot in ipairs(bots) do recall(bot, host) end
+            idle_since()[id] = nil
+            out = 0
+        end
+    end
+    if working then
         local in_inv = inv and inv.get_item_count(BOT) or 0
         local have = out + in_inv
         -- A Promethium Core of this roboport's quality or better swaps in the intensified
@@ -226,6 +294,14 @@ function M.sync_spider(spider)
         spiders()[spider.unit_number] = nil
         take_away(host)
     end
+end
+
+-- A Promethium Warpotron is about to warp to another surface: its flying bots would stay
+-- behind, cut off from their network. Destroy them; the ones in the trunk go along, and
+-- the next update tops the count back up if there is work.
+function M.before_spider_warp(spider)
+    if not ACTIVE or not (spider and spider.valid) then return end
+    for _, bot in ipairs(deployed_bots(spider)) do bot.destroy() end
 end
 
 function M.on_tick_60()

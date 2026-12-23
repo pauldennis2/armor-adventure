@@ -10,7 +10,7 @@
 --   quests/quests.lua:            on_nth_tick 1, 3, 20, 59, 3600; built, mined, died,
 --                                 script trigger effects, funnel inputs, on_load
 --   equipment/fusion_roboport.lua: on_pre_player_died
--- quests/quests.lua's built dispatch also registers Promethium Spidertrons
+-- quests/quests.lua's built dispatch also registers Promethium Spidertrons and Warpotrons
 -- (equipment/promethium_spider.lua), since built events can only have one handler.
 
 local quests          = require("quests.quests")
@@ -28,6 +28,7 @@ local promethium_core = require("equipment.promethium_core")
 local radiative_heater = require("equipment.radiative_heater")
 local resistance_field_generator = require("equipment.resistance_field_generator")
 local promethium_spider = require("equipment.promethium_spider")
+local promethium_warpotron = require("equipment.promethium_warpotron")
 local void_exposure   = require("equipment.void_exposure")
 local armor           = require("lib.armor")
 
@@ -231,7 +232,13 @@ script.on_event(defines.events.on_lua_shortcut, function(event)
     pocket.toggle(game.players[event.player_index])
   elseif event.prototype_name == "time-stopper-activate" then
     time_stopper.activate(game.players[event.player_index])
+  elseif event.prototype_name == "armor-adventure-locate-spiders" then
+    promethium_spider.print_locations(game.players[event.player_index])
   end
+end)
+
+script.on_event("armor-adventure-locate-spiders", function(event)
+  promethium_spider.print_locations(game.players[event.player_index])
 end)
 
 script.on_event("armor-adventure-open-personal-beacon", personal_beacon.on_open_input)
@@ -244,11 +251,14 @@ script.on_event(defines.events.on_gui_opened, function(event)
   if not entity then return end
   local player = game.players[event.player_index]
   if pocket.on_gui_opened(player, entity) then return end
+  if promethium_warpotron.on_gui_opened(player, entity) then return end
   quests.on_gui_opened(player, entity)
 end)
 
 script.on_event(defines.events.on_gui_click, function(event)
-  quests.on_gui_click(game.players[event.player_index], event.element.name)
+  local player = game.players[event.player_index]
+  if promethium_warpotron.on_gui_click(player, event.element) then return end
+  quests.on_gui_click(player, event.element.name)
 end)
 
 script.on_event(defines.events.on_gui_switch_state_changed, personal_beacon.on_gui_switch_state_changed)
@@ -256,6 +266,7 @@ script.on_event(defines.events.on_gui_switch_state_changed, personal_beacon.on_g
 script.on_event(defines.events.on_gui_closed, function(event)
   if event.gui_type == defines.gui_type.entity and event.entity then
     personal_beacon.on_gui_closed(game.players[event.player_index], event.entity)
+    promethium_warpotron.close(game.players[event.player_index])
   end
   quests.on_gui_closed(event)
 end)
@@ -271,7 +282,10 @@ end)
 -- Planet quest polling runs on tick 59 (registered by quests.lua).
 
 -- script.on_nth_tick(4,  mk2_perks.on_tick_4)  -- running spark trail: disabled (not worth chasing)
-script.on_nth_tick(10, combat.on_tick_10)       -- safety hatch invulnerability expiry
+script.on_nth_tick(10, function()
+  combat.on_tick_10()                -- safety hatch invulnerability expiry
+  promethium_warpotron.on_tick_10()  -- pending warps (only while one is pending)
+end)
 script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
 
 script.on_nth_tick(60, function()

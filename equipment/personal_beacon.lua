@@ -58,12 +58,22 @@ local function is_off(player)
   return storage.personal_beacon_off and storage.personal_beacon_off[player.index] or false
 end
 
+-- Hands `count` of a stack's item to the player. Whatever doesn't fit (full inventory, or
+-- no character to hold it) is spilled at their feet: player.insert alone silently drops
+-- the rest, which lost legendary modules (2026-12-23).
+local function give(player, stack, count)
+  local item = {name = stack.name, count = count or stack.count, quality = stack.quality.name}
+  local inserted = player.character and player.insert(item) or 0
+  if inserted >= item.count then return end
+  item.count = item.count - inserted
+  player.physical_surface.spill_item_stack({position = player.physical_position, stack = item,
+                                            enable_looted = true, allow_belts = false})
+end
+
 local function give_back(player, inv)
   for i = 1, #inv do
     local stack = inv[i]
-    if stack.valid_for_read then
-      player.insert({name = stack.name, count = stack.count, quality = stack.quality.name})
-    end
+    if stack.valid_for_read then give(player, stack) end
   end
 end
 
@@ -132,9 +142,7 @@ local function create_personal_beacon(player)
         local stack = stash.inventory[i]
         if stack.valid_for_read then
           local moved = to and to.insert(stack) or 0
-          if moved < stack.count then
-            player.insert({name = stack.name, count = stack.count - moved, quality = stack.quality.name})
-          end
+          if moved < stack.count then give(player, stack, stack.count - moved) end
         end
       end
       stash.inventory.destroy()
@@ -148,18 +156,24 @@ end
 local function move_personal_beacon_to_player(player)
   if player.physical_surface.name:find("^pocket%-dimension%-") then return end
   local old = storage.personal_beacons[player.index]
+  storage.personal_beacons[player.index] = nil
   create_personal_beacon(player)
   local new = storage.personal_beacons[player.index]
+  if not (new and new.valid) then
+    -- Couldn't build it here: keep the old one (and its modules) where it is. Before,
+    -- "new" was then still the old beacon, its modules were "moved" into themselves and
+    -- destroyed with it.
+    storage.personal_beacons[player.index] = old
+    return
+  end
   local from = old.get_module_inventory()
-  local to   = new and new.valid and new.get_module_inventory()
+  local to   = new.get_module_inventory()
   if from then
     for i = 1, #from do
       local stack = from[i]
       if stack.valid_for_read then
         local moved = to and to.insert(stack) or 0
-        if moved < stack.count then
-          player.insert({name = stack.name, count = stack.count - moved, quality = stack.quality.name})
-        end
+        if moved < stack.count then give(player, stack, stack.count - moved) end
       end
     end
   end
@@ -170,7 +184,12 @@ end
 -- removes it as needed. Never creates one: that happens on demand when the player opens it.
 function M.sync(player)
   if not player or not player.valid then return end
-  local expected = player.character and expected_beacon_entity(player)
+  -- No character (riding a cargo pod, for one) says nothing about the armor: leave the
+  -- beacon and stash as they are. Reading it as "unequipped" removed the beacon and handed
+  -- its modules to a player with no inventory, so they vanished (2026-12-23; same bug as
+  -- the fusion roboport's on 2026-12-19). M.follow catches up once the character is back.
+  if not player.character then return end
+  local expected = expected_beacon_entity(player)
   local stash    = storage.personal_beacon_stash and storage.personal_beacon_stash[player.index]
   if stash and stash.name ~= expected then
     -- Equipment gone, or another kind or quality: the stashed modules go to the player.
@@ -199,14 +218,21 @@ end
 -- Surface guard: don't chase the player into the pocket dimension.
 function M.follow(player)
   local beacon = storage.personal_beacons[player.index]
-  if beacon and beacon.valid and beacon.surface == player.physical_surface then
-    local pp = player.physical_position
-    local tx = pp.x
-    local ty = pp.y - 1
-    local bp = beacon.position
-    if (tx - bp.x)^2 + (ty - bp.y)^2 > 1 then
-      beacon.teleport({x = tx, y = ty})
-    end
+  if not (beacon and beacon.valid) then return end
+  local surface = player.physical_surface
+  if beacon.surface ~= surface then
+    -- Left behind by a surface change while the player had no character (cargo pod):
+    -- bring it over now. Not in the pocket dimension, where it waits on purpose (and this
+    -- would run a sync on every step).
+    if player.character and not surface.name:find("^pocket%-dimension%-") then M.sync(player) end
+    return
+  end
+  local pp = player.physical_position
+  local tx = pp.x
+  local ty = pp.y - 1
+  local bp = beacon.position
+  if (tx - bp.x)^2 + (ty - bp.y)^2 > 1 then
+    beacon.teleport({x = tx, y = ty})
   end
 end
 

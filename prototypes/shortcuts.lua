@@ -64,6 +64,27 @@ if mods["panglia_planet"] then
 end
 
 data:extend({
+  -- Promethium Spidertron / Warpotron locator: prints where each one is (clickable GPS
+  -- tags). Hotkey unbound by default; set it under Controls.
+  {
+    type         = "custom-input",
+    name         = "armor-adventure-locate-spiders",
+    key_sequence = "",
+    consuming    = "none",
+  },
+  {
+    type                     = "shortcut",
+    name                     = "armor-adventure-locate-spiders",
+    action                   = "lua",
+    associated_control_input = "armor-adventure-locate-spiders",
+    icon                     = "__base__/graphics/icons/spidertron.png",
+    icon_size                = 64,
+    small_icon               = "__base__/graphics/icons/spidertron.png",
+    small_icon_size          = 64,
+  },
+})
+
+data:extend({
   -- Right-click the personal beacon in the armor grid to open the floating beacon's module
   -- slots. Right-click has no default action on equipment, and the handler ignores
   -- anything else under the cursor.

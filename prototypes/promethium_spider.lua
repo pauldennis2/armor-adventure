@@ -21,6 +21,8 @@ local WHITELIST = {
   "personal-combat-roboport-distractor",
   "personal-combat-roboport-destroyer",
   "personal-fusion-roboport-equipment",  -- Vesta only
+  "resistance-field-generator-equipment",
+  "matrix-laser-defense-equipment",
 }
 
 data:extend({
@@ -104,6 +106,17 @@ end
 spider.icons = tinted_icons(spider)
 spider.icon  = nil
 
+-- Bigger, dark red map icon (vanilla 0.5), like the Promethium Warpotron's.
+local MAP_TINT = {r = 0.6, g = 0.1, b = 0.08, a = 1}
+for _, key in ipairs({"minimap_representation", "selected_minimap_representation"}) do
+  local rep = table.deepcopy(spider[key])
+  if rep then
+    rep.scale = 0.75
+    rep.tint  = MAP_TINT
+    spider[key] = rep
+  end
+end
+
 local item = table.deepcopy(data.raw["item-with-entity-data"]["spidertron"])
 item.name         = NAME
 item.place_result = NAME
@@ -114,6 +127,9 @@ item.order        = "s[promethium-spidertron]"
 
 -- Hidden for 0.6.0 (features.lua): everything still exists, nobody can build one.
 local HIDDEN = not require("__armor-adventure__.features").promethium_spider
+-- The Unobtanium Core and its key stay visible while the Promethium Warpotron needs them.
+local features = require("__armor-adventure__.features")
+local CORE_HIDDEN = HIDDEN and not (features.promethium_warpotron and mods["rabbasca-underground"])
 if HIDDEN then
   spider.hidden, spider.hidden_in_factoriopedia = true, true
   item.hidden,   item.hidden_in_factoriopedia   = true, true
@@ -121,7 +137,9 @@ end
 
 data:extend({
   item,
-  -- Unobtanium Core: no recipe yet. Placeholder icon.
+  -- Unobtanium Core: no recipe. Unique: the Aquilo cryovault's card reader makes one for
+  -- the Cryovault Unobtanium Key while none exists (equipment/promethium_spider.lua).
+  -- Placeholder icons.
   {
     type      = "item",
     name      = "unobtanium-core",
@@ -129,7 +147,17 @@ data:extend({
                   tint = {r = 0.75, g = 0.35, b = 1, a = 1}}},
     subgroup  = "armor-adventure-materials",
     order     = "u[unobtanium-core]",
-    hidden    = HIDDEN,
+    hidden    = CORE_HIDDEN,
+    stack_size = 1,
+  },
+  {
+    type      = "item",
+    name      = "cryovault-unobtanium-key",
+    icons     = {{icon = "__armor-adventure__/graphics/icons/cryovault-access-card.png", icon_size = 64,
+                  tint = {r = 0.75, g = 0.35, b = 1, a = 1}}},
+    subgroup  = "armor-adventure-materials",
+    order     = "u[unobtanium-core]-k[key]",
+    hidden    = CORE_HIDDEN,
     stack_size = 1,
   },
   {

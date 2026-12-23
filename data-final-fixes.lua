@@ -402,6 +402,9 @@ do
     local slows = (sticker.target_movement_modifier or 1) < 1
       or (sticker.target_movement_modifier_from or 1) < 1
       or (sticker.target_movement_modifier_to or 1) < 1
+      or (sticker.vehicle_speed_modifier or 1) < 1        -- vehicles (the Promethium Warpotron)
+      or (sticker.vehicle_speed_modifier_from or 1) < 1
+      or (sticker.vehicle_speed_modifier_to or 1) < 1
     if slows and not sticker.damage_per_tick then cc[name] = true end
   end
 
@@ -436,7 +439,8 @@ do
       copy.hidden_in_factoriopedia = true
       copy.localised_name = original.localised_name or {"entity-name." .. name}
       for _, field in pairs({"target_movement_modifier", "target_movement_modifier_from",
-                             "target_movement_modifier_to"}) do
+                             "target_movement_modifier_to", "vehicle_speed_modifier",
+                             "vehicle_speed_modifier_from", "vehicle_speed_modifier_to"}) do
         if copy[field] then copy[field] = 1 - (1 - copy[field]) * (1 - r) end
       end
       copies[#copies + 1] = copy
@@ -511,4 +515,39 @@ for _, tech in pairs(data.raw["technology"]) do
     end
   end
   for _, effect in ipairs(extra) do table.insert(tech.effects, effect) end
+end
+
+-- ─── Warpfield science pack self-recycling ──────────────────────────────────────────
+-- Rabbasca Underground sets auto_recycle = false on its warpfield science pack, so the
+-- recycler has no recipe for it, and packs made in the Underground can't be raised in
+-- quality on the surface. A self-recycling recipe (the recycler's own generator: 25%
+-- comes back, as for ores) lets quality modules in a recycler do it, for quality
+-- Cryovault Unobtanium Keys (prototypes/promethium_warpotron.lua). Only if none exists.
+do
+  local PACK = "rabbasca-warpfield-science-pack"
+  local pack
+  for type_name in pairs(defines.prototypes.item) do
+    pack = pack or (data.raw[type_name] and data.raw[type_name][PACK])
+  end
+  if pack and mods["recycler"] and require("__armor-adventure__.features").promethium_warpotron
+     and not data.raw["recipe"][PACK .. "-recycling"] then
+    require("__recycler__.recycling").generate_self_recycling_recipe(pack)
+    -- The generator adds its unlock to the "recycling" tech's effects table as it was when
+    -- the recycler first loaded; another mod has replaced that table since (2026-12-23),
+    -- so the unlock went nowhere. Add it to the live tech, or enable it outright.
+    local name = PACK .. "-recycling"
+    local tech = data.raw["technology"]["recycling"]
+    if tech then
+      local has = false
+      for _, e in pairs(tech.effects or {}) do
+        if e.type == "unlock-recipe" and e.recipe == name then has = true end
+      end
+      if not has then
+        tech.effects = tech.effects or {}
+        table.insert(tech.effects, {type = "unlock-recipe", recipe = name, hidden = true})
+      end
+    else
+      data.raw["recipe"][name].enabled = true
+    end
+  end
 end
