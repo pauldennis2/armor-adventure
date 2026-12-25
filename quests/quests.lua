@@ -23,6 +23,7 @@ local panglia  = HAS_PANGLIA  and require("quests.panglia")  or nil
 local rabbasca = HAS_RABBASCA and require("quests.rabbasca") or nil
 local tenebris = HAS_TENEBRIS and require("quests.tenebris") or nil
 local promethium_spider = require("equipment.promethium_spider")
+local promethium_warpotron = require("equipment.promethium_warpotron")
 local void_exposure     = require("equipment.void_exposure")
 
 local M = {}
@@ -292,7 +293,6 @@ local entity_died_filter = {
     {filter = "name", name = "big-demolisher"},
     {filter = "name", name = "pheromone-emitter"},
     {filter = "name", name = "gigantoid-spitter"},
-    {filter = "name", name = "big-worm-turret"},
     {filter = "name", name = "aquilo-elevator-shaft"},
 }
 for _, name in ipairs(promethium_spider.NAMES) do  -- frees the Unobtanium Core slot
@@ -308,7 +308,18 @@ if HAS_RABBASCA then
     table.insert(entity_died_filter, {filter = "name", name = "vault-laser-turret"})
 end
 
+-- Not a quest: the Promethium Warpotron's defense mode hears of the player's losses. The
+-- filter is on the dead entity's own force, so enemy deaths don't come through; robots,
+-- the commonest losses, are left out too ("and" binds tighter than "or").
+if promethium_warpotron.ACTIVE then
+    table.insert(entity_died_filter, {filter = "force", force = "player"})
+    for _, kind in ipairs({"construction-robot", "logistic-robot", "combat-robot"}) do
+        table.insert(entity_died_filter, {filter = "type", type = kind, invert = true, mode = "and"})
+    end
+end
+
 script.on_event(defines.events.on_entity_died, function(event)
+    promethium_warpotron.on_loss(event)
     local name = event.entity.name
     if promethium_spider.is_spider_name(name) then
         promethium_spider.on_spider_died(event.entity)
@@ -323,8 +334,6 @@ script.on_event(defines.events.on_entity_died, function(event)
         refresh()
     elseif name == "gigantoid-spitter" then
         nauvis.on_gigantoid_died(event.entity)
-    elseif name == "big-worm-turret" then
-        nauvis.on_big_worm_died(event.entity)
     elseif castra and (name == "data-collector" or name == "simulac-commander" or name == "simulac-mobile-fortress") then
         castra.on_entity_died(event)
     elseif (name == "gun-turret" or name == "vault-laser-turret") and rabbasca then

@@ -263,6 +263,10 @@ end)
 
 script.on_event(defines.events.on_gui_switch_state_changed, personal_beacon.on_gui_switch_state_changed)
 
+script.on_event(defines.events.on_gui_checked_state_changed, function(event)
+  promethium_warpotron.on_gui_checked_state_changed(game.players[event.player_index], event.element)
+end)
+
 script.on_event(defines.events.on_gui_closed, function(event)
   if event.gui_type == defines.gui_type.entity and event.entity then
     personal_beacon.on_gui_closed(game.players[event.player_index], event.entity)
@@ -285,6 +289,7 @@ end)
 script.on_nth_tick(10, function()
   combat.on_tick_10()                -- safety hatch invulnerability expiry
   promethium_warpotron.on_tick_10()  -- pending warps (only while one is pending)
+  time_stopper.on_tick_10()          -- slowed turrets (only during a time stop)
 end)
 script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
 

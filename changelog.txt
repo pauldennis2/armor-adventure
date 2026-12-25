@@ -1,4 +1,21 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.8.0
+Date: 2026-12-24
+  Features:
+    - Defense mode for the Promethium Warpotron, a checkbox in its window (off by default). When
+      enemies destroy one of your buildings, the Warpotron goes there by itself, warping if it is
+      on another planet. It stays put with someone aboard, below half health, or while its warp
+      drive recharges.
+    - The Personal Time Stopper now also slows the attack speed of nearby enemy turrets, to about
+      a fifth.
+  Changes:
+    - The Promethium Warpotron is immune to fire and can't be set alight.
+    - With Maraxsis installed, the Promethium Warpotron no longer offers the trench as a
+      destination: it got stuck there.
+  Bugfixes:
+    - The Gigantic Chitinous Shell gets the quality of the Gigantoid Spitter or Pheromone Emitter
+      it came from. It always came out normal.
+---------------------------------------------------------------------------------------------------
 Version: 0.7.0
 Date: 2026-12-23
   Major Features:

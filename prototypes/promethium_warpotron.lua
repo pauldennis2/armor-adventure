@@ -77,6 +77,22 @@ spider.healing_per_tick = prom.healing_per_tick
 spider.inventory_size   = TRUNK
 spider.equipment_grid   = GRID
 
+-- Fireproof: it flies, so burning ground shouldn't hurt it. Ground fire hits the body and
+-- the invisible leg separately and both pass damage on, so both need the resistance; the
+-- flag keeps burning stickers off. (Castra's enemy flame upgrades beat the spidertron's
+-- 15 flat resistance: headless test, 2026-12-24.) Direct flamethrower hits do nothing either.
+local function make_fireproof(proto)
+  proto.resistances = proto.resistances or {}
+  for _, r in ipairs(proto.resistances) do
+    if r.type == "fire" then r.decrease, r.percent = 0, 100; return end
+  end
+  table.insert(proto.resistances, {type = "fire", percent = 100})
+end
+make_fireproof(spider)
+make_fireproof(leg)
+spider.flags = table.deepcopy(spider.flags or {})
+table.insert(spider.flags, "not-flammable")
+
 -- Bigger, dark red map icon (same tint as the Promethium Spidertron's).
 local MAP_TINT = {r = 0.6, g = 0.1, b = 0.08, a = 1}
 for _, key in ipairs({"minimap_representation", "selected_minimap_representation"}) do

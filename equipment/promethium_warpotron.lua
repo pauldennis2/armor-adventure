@@ -6,7 +6,7 @@
 -- has to wait COOLDOWN_TICKS before it can warp again.
 -- Destinations:
 --   * Planets whose surface exists and that the spider's force has unlocked, except the
---     one it's on. Space platforms aren't offered.
+--     one it's on and those in EXCLUDED. Space platforms aren't offered.
 --   * With Rabbasca Underground: the warp stabilizer's site in the Underground, while a
 --     stabilizer exists there. A back door: Rabbasca Underground otherwise only lets
 --     buildings in, never players. Lands right by the stabilizer. Careful: on every
@@ -22,6 +22,7 @@
 -- effect" below). Otherwise event-driven (GUI open, click, close). A warp to a pad looks
 -- for it with one filtered search of that surface, and generates the few chunks around
 -- the landing point if they don't exist yet: one short stutter, once per warp.
+-- Defense mode (checkbox in the panel, off by default): see "Defense mode" below.
 
 local promethium_spider = require("equipment.promethium_spider")
 local fusion_roboport   = require("equipment.fusion_roboport")
@@ -34,10 +35,17 @@ M.ACTIVE = prototypes.entity[NAME] ~= nil
 local FRAME    = "armor_adventure_warpotron"
 local DROPDOWN = "armor_adventure_warpotron_destination"
 local BUTTON   = "armor_adventure_warpotron_warp"
+local GUARD    = "armor_adventure_warpotron_guard"
 
 local UNDERGROUND    = "rabbasca-underground"
 local STABILIZER     = "rabbasca-warp-stabilizer"
 local HAS_STABILIZER = prototypes.entity[STABILIZER] ~= nil
+
+-- Never offered as ordinary planets. Plain names: a mod that isn't installed just never matches.
+local EXCLUDED = {
+  [UNDERGROUND]       = true,  -- has its own entry, see destinations()
+  ["maraxsis-trench"] = true,  -- Maraxsis: the Warpotron gets stuck down there
+}
 
 local COOLDOWN_TICKS = 60 * 60
 local CHUNK_RADIUS   = 2  -- chunks generated around the landing point
@@ -57,7 +65,7 @@ local function destinations(spider)
   local list = {}
   for name, planet in pairs(game.planets) do
     local surface = planet.surface
-    if name ~= UNDERGROUND and surface and surface.valid and surface ~= spider.surface
+    if not EXCLUDED[name] and surface and surface.valid and surface ~= spider.surface
        and spider.force.is_space_location_unlocked(name) then
       list[#list + 1] = {name = name, order = planet.prototype.order or "",
                          caption = {"", "[planet=" .. name .. "] ", planet.prototype.localised_name}}
@@ -106,6 +114,13 @@ local function refresh_charge(frame, spider)
   end
 end
 
+local function add_guard_checkbox(frame, spider)
+  local guards = storage.warpotron_guards
+  frame.add({type = "checkbox", name = GUARD, caption = {"armor-adventure.warpotron-guard"},
+             tooltip = {"armor-adventure.warpotron-guard-tooltip"},
+             state = (guards and guards[spider.unit_number]) ~= nil})
+end
+
 -- The spider GUI was opened. Returns true if it was a Promethium Warpotron's.
 function M.on_gui_opened(player, entity)
   if not (M.ACTIVE and entity.valid and entity.name == NAME) then return false end
@@ -121,6 +136,7 @@ function M.on_gui_opened(player, entity)
   local list = destinations(entity)
   if #list == 0 then
     frame.add({type = "label", caption = {"armor-adventure.warpotron-no-destinations"}})
+    add_guard_checkbox(frame, entity)
     return true
   end
   local items, names = {}, {}
@@ -134,6 +150,7 @@ function M.on_gui_opened(player, entity)
   bar.style.horizontally_stretchable = true
   frame.add({type = "label", name = CHARGE_LABEL})
   refresh_charge(frame, entity)
+  add_guard_checkbox(frame, entity)
   open_panels()[player.index] = entity
   return true
 end
@@ -154,7 +171,8 @@ local function landing_target(force, surface)
   return force.get_spawn_position(surface)
 end
 
-local function warp(spider, dest_name, player)
+-- `near`: land there instead of the usual spot (defense mode).
+local function warp(spider, dest_name, player, near)
   local surface, target
   if dest_name == UNDERGROUND then
     local stabilizer = find_stabilizer()
@@ -164,7 +182,7 @@ local function warp(spider, dest_name, player)
     local planet = game.planets[dest_name]
     surface = planet and planet.surface
     if not (surface and surface.valid) then return false end
-    target = landing_target(spider.force, surface)
+    target = near or landing_target(spider.force, surface)
   end
   if surface == spider.surface then return false end
 
@@ -189,7 +207,8 @@ end
 -- ─── Warp effect ─────────────────────────────────────────────────────────────
 -- Planet Rabbasca's warp smoke (the glow its warp pylons show), drawn on the Warpotron
 -- for WARP_DELAY ticks before it goes, then where it lands. The jump itself waits in
--- storage.warpotron_pending (unit_number -> {spider, dest, player_index, due}), run by
+-- storage.warpotron_pending (unit_number -> {spider, dest, player_index, near, due};
+-- player_index nil and near set when defense mode sent it), run by
 -- M.on_tick_10 from control.lua's existing 10-tick handler: one next() check while
 -- nothing is pending.
 
@@ -207,6 +226,22 @@ local function play_smoke(spider, ticks)
   rendering.draw_animation({animation = SMOKE, surface = spider.surface,
     target = spider, x_scale = 2, y_scale = 2,
     render_layer = "air-object", time_to_live = ticks, animation_offset = offset})
+end
+
+-- Starts the warp: smoke now, the jump WARP_DELAY ticks later. The caller has checked that
+-- none is pending and the cooldown is over.
+local function start_warp(spider, job)
+  local id = spider.unit_number
+  storage.warpotron_pending   = storage.warpotron_pending or {}
+  storage.warpotron_next_warp = storage.warpotron_next_warp or {}
+  job.spider, job.due = spider, game.tick + WARP_DELAY
+  storage.warpotron_pending[id]   = job
+  storage.warpotron_next_warp[id] = job.due + COOLDOWN_TICKS
+  play_smoke(spider, WARP_DELAY + 10)
+end
+
+local function is_occupied(spider)
+  return (spider.get_driver() or spider.get_passenger()) ~= nil
 end
 
 function M.on_tick_10()
@@ -232,9 +267,15 @@ function M.on_tick_10()
       pending[id] = nil
       local spider = job.spider
       if spider.valid then
-        local player = game.get_player(job.player_index)
-        if warp(spider, job.dest, player) then
+        local player = job.player_index and game.get_player(job.player_index)
+        -- Someone climbed in while defense mode was sending it off: it stays.
+        local cancelled = job.near and is_occupied(spider)
+        if not cancelled and warp(spider, job.dest, player, job.near) then
           play_smoke(spider, ARRIVE_TICKS)
+          if job.near then  -- hold there, whatever it was following or walking to before
+            spider.follow_target = nil
+            spider.autopilot_destination = nil
+          end
         else
           storage.warpotron_next_warp[id] = nil  -- failed: no cooldown
         end
@@ -252,10 +293,9 @@ function M.on_gui_click(player, element)
   if not (dropdown and spider and spider.valid and spider.name == NAME) then return true end
 
   local id = spider.unit_number
-  storage.warpotron_pending   = storage.warpotron_pending or {}
-  storage.warpotron_next_warp = storage.warpotron_next_warp or {}
-  if storage.warpotron_pending[id] then return true end  -- already on its way
-  local ready = storage.warpotron_next_warp[id]
+  local pending = storage.warpotron_pending
+  if pending and pending[id] then return true end  -- already on its way
+  local ready = storage.warpotron_next_warp and storage.warpotron_next_warp[id]
   if ready and game.tick < ready then
     player.print({"armor-adventure.warpotron-cooldown", math.ceil((ready - game.tick) / 60)})
     return true
@@ -263,12 +303,84 @@ function M.on_gui_click(player, element)
   local dest = dropdown.tags.destinations[dropdown.selected_index]
   if not dest then return true end
 
-  storage.warpotron_pending[id] = {spider = spider, dest = dest, player_index = player.index,
-                                   due = game.tick + WARP_DELAY}
-  storage.warpotron_next_warp[id] = game.tick + WARP_DELAY + COOLDOWN_TICKS
+  start_warp(spider, {dest = dest, player_index = player.index})
   player.opened = nil  -- closes the spider GUI (and this panel, via on_gui_closed)
-  play_smoke(spider, WARP_DELAY + 10)
   return true
+end
+
+-- ─── Defense mode ────────────────────────────────────────────────────────────
+-- While its checkbox is on, a Warpotron answers when an enemy destroys one of the force's
+-- buildings: on its own planet it flies there, on another it warps there, landing at the
+-- spot, and then stays. (Warping back by hand lands where it left from, as usual.)
+-- It stays put when someone is aboard, below MIN_HEALTH, or while the warp drive
+-- recharges; an alarm it couldn't answer isn't remembered, the next loss raises another.
+-- Platforms and the EXCLUDED planets are ignored.
+-- UPS: no polling. quests/quests.lua's on_entity_died lets only the player force's own
+-- losses through (minus robots), and with no Warpotron on guard each costs one check. At
+-- most one alarm per ALARM_INTERVAL is looked into, however many buildings fall.
+-- storage.warpotron_guards: unit_number -> entity. Picking the Warpotron up and placing it
+-- again turns the mode off (new unit_number).
+
+local ALARM_INTERVAL = 120
+local MIN_HEALTH     = 0.5
+local CLOSE_ENOUGH   = 40  -- tiles: already at (or heading for) the trouble
+
+function M.set_guard(spider, on)
+  storage.warpotron_guards = storage.warpotron_guards or {}
+  storage.warpotron_guards[spider.unit_number] = on and spider or nil
+end
+
+function M.on_gui_checked_state_changed(player, element)
+  if not (element and element.valid and element.name == GUARD) then return end
+  local spider = player.opened_gui_type == defines.gui_type.entity and player.opened
+  if spider and spider.valid and spider.name == NAME then M.set_guard(spider, element.state) end
+end
+
+local function is_close(a, b)
+  local dx, dy = a.x - b.x, a.y - b.y
+  return dx * dx + dy * dy <= CLOSE_ENOUGH * CLOSE_ENOUGH
+end
+
+local function respond(spider, surface, position)
+  local id = spider.unit_number
+  if storage.warpotron_pending and storage.warpotron_pending[id] then return end
+  if spider.get_health_ratio() < MIN_HEALTH or is_occupied(spider) then return end
+  if spider.surface == surface then
+    local heading = spider.autopilot_destination
+    if is_close(spider.position, position) or (heading and is_close(heading, position)) then return end
+    spider.follow_target = nil
+    spider.autopilot_destination = position
+  else
+    local ready = storage.warpotron_next_warp and storage.warpotron_next_warp[id]
+    if ready and game.tick < ready then return end
+    start_warp(spider, {dest = surface.planet.name, near = position})
+  end
+  spider.force.print({"armor-adventure.warpotron-responding", "[entity=" .. NAME .. "]",
+    "[planet=" .. surface.planet.name .. "]",
+    string.format("[gps=%d,%d,%s]", math.floor(position.x), math.floor(position.y), surface.name)})
+end
+
+-- From quests/quests.lua's on_entity_died: something of the player force died.
+function M.on_loss(event)
+  local guards = storage.warpotron_guards
+  if not (guards and next(guards)) then return end
+  local tick = game.tick
+  if tick < (storage.warpotron_next_alarm or 0) then return end
+  local entity, attacker = event.entity, event.force
+  local force = entity.force
+  if not (attacker and force.is_enemy(attacker) and entity.prototype.is_building) then return end
+  local surface = entity.surface
+  local planet  = surface.planet
+  if not planet or EXCLUDED[planet.name] then return end
+
+  storage.warpotron_next_alarm = tick + ALARM_INTERVAL
+  for id, spider in pairs(guards) do
+    if not spider.valid then
+      guards[id] = nil
+    elseif spider.force == force then
+      respond(spider, surface, entity.position)
+    end
+  end
 end
 
 return M

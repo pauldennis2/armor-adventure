@@ -91,7 +91,8 @@ nuke speed zone
 - **Duration by quality:** Normal 10s / Uncommon 12s / Rare 15s / Epic 20s / Legendary 30s.
 - **Cooldown:** 60 seconds after effect ends.
 - **Unique:** only one may be equipped at a time.
-- **Storage keys:** `time_stopper_active`, `time_stopper_cooldown`, `time_stopper_render`.
+- **Turrets:** stickers don't attach to them, so enemy turrets in range are switched off and on in staggered pulses (`disabled_by_script`) and fire at about 1/5 speed.
+- **Storage keys:** `time_stopper_active`, `time_stopper_cooldown`, `time_stopper_render`, `time_stopper_turrets`.
 - Runtime in `control.lua` — searches for the equipment in character armor grid, applies slowdown to nearby enemies and speed boost to player.
 
 ---

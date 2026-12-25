@@ -1,5 +1,7 @@
 -- Personal Time Stopper: an activated ability that speeds the player up and slows
--- nearby enemies for a while, then goes on cooldown.
+-- nearby enemies for a while, then goes on cooldown. Units and vehicles get a slowing
+-- sticker; turrets, which stickers don't attach to, fire at a fraction of their speed
+-- (see "Turrets" below).
 
 local armor = require("lib.armor")
 
@@ -19,7 +21,63 @@ local PTS_DURATION_BY_QUALITY = {
   legendary = 30 * 60,
 }
 
+-- ─── Turrets ─────────────────────────────────────────────────────────────────
+-- A single turret's attack speed can't be changed, so slowed turrets are switched off and
+-- on in pulses: each runs for 1 step of 10 ticks in every TURRET_SLOWDOWN steps, staggered
+-- so they don't all fire at once. storage.time_stopper_turrets: player index -> list of
+-- turrets, refreshed once a second with the slowed units and only while a time stop is
+-- running. UPS: one filtered search a second and at most two writes per turret per
+-- TURRET_SLOWDOWN steps; nothing otherwise.
+
+local TURRET_SLOWDOWN = 5
+local TURRET_TYPES = {"ammo-turret", "electric-turret", "fluid-turret", "artillery-turret", "turret"}
+
+function M.release_turrets(player_index)
+  local slowed = storage.time_stopper_turrets
+  if not (slowed and slowed[player_index]) then return end
+  for _, turret in pairs(slowed[player_index]) do
+    if turret.valid then turret.disabled_by_script = false end
+  end
+  slowed[player_index] = nil
+end
+
+function M.slow_turrets(player_index, surface, position, radius)
+  storage.time_stopper_turrets = storage.time_stopper_turrets or {}
+  local ours = {}
+  for _, turret in pairs(storage.time_stopper_turrets[player_index] or {}) do
+    if turret.valid then ours[turret.unit_number] = turret end
+  end
+  local list = {}
+  for _, turret in pairs(surface.find_entities_filtered({
+    position = position, radius = radius, force = "enemy", type = TURRET_TYPES,
+  })) do
+    -- One that another script switched off isn't ours to switch on again.
+    if ours[turret.unit_number] or not turret.disabled_by_script then
+      list[#list + 1] = turret
+      ours[turret.unit_number] = nil
+    end
+  end
+  for _, turret in pairs(ours) do turret.disabled_by_script = false end  -- out of range now
+  storage.time_stopper_turrets[player_index] = list
+end
+
+-- The pulse. From control.lua's 10-tick handler: one next() check while no time stop runs.
+function M.on_tick_10()
+  local slowed = storage.time_stopper_turrets
+  if not (slowed and next(slowed)) then return end
+  local step = math.floor(game.tick / 10)
+  for _, list in pairs(slowed) do
+    for i, turret in ipairs(list) do
+      if turret.valid then
+        local off = (step + i) % TURRET_SLOWDOWN ~= 0
+        if turret.disabled_by_script ~= off then turret.disabled_by_script = off end
+      end
+    end
+  end
+end
+
 local function apply_slow(player, radius)
+  M.slow_turrets(player.index, player.surface, player.position, radius)
   local enemies = player.surface.find_entities_filtered({
     position = player.position,
     radius   = radius,
@@ -59,6 +117,7 @@ end
 local function deactivate(player)
   if not storage.time_stopper_active[player.index] then return end
   storage.time_stopper_active[player.index] = nil
+  M.release_turrets(player.index)
   destroy_aura(player)
   if player.character and player.character.valid then
     player.character.character_running_speed_modifier =
@@ -136,6 +195,7 @@ end
 -- New character has clean modifiers; clear time stopper state without removal.
 function M.on_respawned(player)
   storage.time_stopper_active[player.index] = nil
+  M.release_turrets(player.index)
   -- The shortcut only exists with Panglia (prototypes/shortcuts.lua).
   if prototypes.shortcut["time-stopper-activate"] then
     player.set_shortcut_toggled("time-stopper-activate", false)

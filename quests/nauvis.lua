@@ -143,7 +143,7 @@ local function complete_emitter(uid, entry)
     if boss and boss.valid then
         game.print("[color=red]The pheromone pulse has summoned a Gigantoid Spitter! Destroy it to claim the Chitinous Shell.[/color]")
     else
-        surface.spill_item_stack{position = pos, stack = {name = "gigantic-chitinous-shell", count = 1}, enable_looted = true}
+        surface.spill_item_stack{position = pos, stack = {name = "gigantic-chitinous-shell", count = 1, quality = entry.quality}, enable_looted = true}
         game.print("[color=yellow]Pheromone Emitter fully charged — collect the Chitinous Shell.[/color]")
     end
 
@@ -209,41 +209,47 @@ function nauvis.on_emitter_destroyed(entity)
     end
 end
 
--- Called every 59 ticks by quests.lua when a player is on Nauvis and
--- armor-adventure-nauvis is researched. Zero UPS cost otherwise.
--- Trickle spawns every 5 calls (~295 ticks ≈ 5s) via per-entry spawn_counter.
-function nauvis.on_big_worm_died(entity)
-    local pos     = entity.position
-    local surface = entity.surface
-    local quality = entity.quality.name
-    surface.spill_item_stack{
-        position      = pos,
-        stack         = {name = "gigantic-chitinous-shell", count = 1, quality = quality},
-        enable_looted = true,
-    }
-end
-
 -- The shell comes from mining the remains (on_remains_mined), not a ground drop: a loose
 -- item hid under the remains sprite or got carried off by belts, and players missed it.
--- The remains carry the Gigantoid's quality, which the shell inherits.
+-- The shell gets the Gigantoid's quality. The remains can't carry it: the engine creates a
+-- simple-entity as normal whatever quality is asked for (headless test, 2026-12-23), so
+-- every shell came out normal. Each remains' quality is kept in
+-- storage.gigantoid_remains ({entity, quality} entries; only a few ever exist at once).
 function nauvis.on_gigantoid_died(entity)
-    common.spawn_quest_remains{
+    local remains = common.spawn_quest_remains{
         surface  = entity.surface,
         name     = "gigantoid-remains",
         position = entity.position,
-        quality  = entity.quality.name,
         label    = "Mine the remains",
     }
+    if remains then
+        storage.gigantoid_remains = storage.gigantoid_remains or {}
+        table.insert(storage.gigantoid_remains, {entity = remains, quality = entity.quality.name})
+    end
     game.print("[color=yellow]The Gigantoid Spitter has fallen! Mine its remains to claim the Gigantic Chitinous Shell.[/color]")
 end
 
 -- Mined event for gigantoid-remains (dispatched from quests.lua). Only player mining has a
 -- loot buffer; the remains aren't deconstructable, so robots never mine them.
 function nauvis.on_remains_mined(event)
+    local quality = "normal"
+    local list = storage.gigantoid_remains or {}
+    for i = #list, 1, -1 do
+        local e = list[i].entity
+        if not e.valid then
+            table.remove(list, i)  -- removed some other way
+        elseif e == event.entity then
+            quality = list[i].quality
+            table.remove(list, i)
+        end
+    end
     if not event.buffer then return end
-    event.buffer.insert({name = "gigantic-chitinous-shell", count = 1, quality = event.entity.quality.name})
+    event.buffer.insert({name = "gigantic-chitinous-shell", count = 1, quality = quality})
 end
 
+-- Called every 59 ticks by quests.lua when a player is on Nauvis and
+-- armor-adventure-nauvis is researched. Zero UPS cost otherwise.
+-- Trickle spawns every 5 calls (~295 ticks ≈ 5s) via per-entry spawn_counter.
 function nauvis.on_tick_59()
     if not storage.pheromone_emitters or not next(storage.pheromone_emitters) then return end
     for uid, entry in pairs(storage.pheromone_emitters) do
