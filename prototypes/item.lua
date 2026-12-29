@@ -226,7 +226,7 @@ mech_mk2.order                    = "f[mech-armor-mk2]"
 mech_mk2.factoriopedia_simulation = nil
 if settings.startup["armor-adventure-buffed-resistances"].value then
   mech_mk2.resistances = {
-    { type = "physical",  decrease = 25, percent = 60 },
+    { type = "physical",  decrease = 50, percent = 70 },
     { type = "acid",      decrease = 10, percent = 85 },
     { type = "explosion", decrease = 70, percent = 60 },
     { type = "fire",      decrease = 20, percent = 85 },

@@ -26,13 +26,11 @@
 -- Only jobs the bots can do count: a ghost, upgrade or item request whose item isn't in
 -- the inventory is ignored, so bots don't sit in the inventory waiting for it.
 --
--- Cost per host, once a second: two count_entities_filtered calls with limit = 1 over the
--- construction area, up to three find_entities_filtered calls of at most MAX_CHECKED
--- entities each (they stop at the first doable job), one pass over the inventory, and a
--- distance check per bot out (at most 20).
--- Nothing for players or spiders without it.
-
-local armor = require("lib.armor")
+-- Cost per host, once a second: count_entities_filtered calls with limit = 1 over the
+-- construction area (two, plus one per item quality carried that could build something), up
+-- to three find_entities_filtered calls of at most MAX_CHECKED entities each (they stop at the
+-- first doable job), one pass over the inventory, and a distance check per bot out (at most
+-- 20). Players without it: one look through the worn armor's grid.
 
 local M = {}
 
@@ -42,9 +40,9 @@ local BOT         = "personal-fusion-construction-robot"
 
 local ACTIVE = script.active_mods["skewer_planet_vesta"] ~= nil
 
--- Ghosts, upgrades and item requests checked per kind, per second, before giving up: a
--- huge blueprint none of which can be built yet costs at most this many reads.
-local MAX_CHECKED = 50
+-- Tile ghosts, upgrades and item requests checked per kind, per second, before giving up.
+-- (Entity ghosts have no such cap: see has_buildable_ghost.)
+local MAX_CHECKED = 200
 
 -- The fusion roboport in the grid (normal or intensified), else nil.
 local function grid_state(grid)
@@ -65,10 +63,19 @@ end
 
 -- A host is what carries the roboport: {entity = character or spider, inv = the
 -- inventory the bots live in, grid = the grid the equipment sits in}.
+-- Everything is read from the character, not the player: in remote view (the map included)
+-- the player's own inventories are the remote controller's empty ones, which looked like
+-- the armor had been taken off.
 local function player_host(player)
     local character = player.character
     if not (character and character.valid) then return nil end
-    return {entity = character, inv = player.get_main_inventory(), grid = armor.worn_grid(player)}
+    local armor_inv = character.get_inventory(defines.inventory.character_armor)
+    local worn = armor_inv and armor_inv[1]
+    return {
+        entity = character,
+        inv    = character.get_main_inventory(),
+        grid   = worn and worn.valid_for_read and worn.grid or nil,
+    }
 end
 
 local function spider_host(spider)
@@ -106,8 +113,51 @@ local function can_place(inv, proto, quality)
     return first ~= nil and inv.get_item_count({name = first.name, quality = quality}) >= (first.count or 1)
 end
 
-local function ghost_doable(inv, ghost)
+local function tile_ghost_doable(inv, ghost)
     return can_place(inv, ghost.ghost_prototype, ghost.quality.name)
+end
+
+-- item name -> {{name = entity it builds, count = items needed}, ...}. Built once per load,
+-- from prototypes only.
+local built_from
+local function get_built_from()
+    if built_from then return built_from end
+    built_from = {}
+    for name, proto in pairs(prototypes.entity) do
+        local items = proto.items_to_place_this
+        local first = items and items[1]
+        if first then
+            local list = built_from[first.name] or {}
+            built_from[first.name] = list
+            list[#list + 1] = {name = name, count = first.count or 1}
+        end
+    end
+    return built_from
+end
+
+-- Is there an entity ghost the inventory holds the items for? Asks the engine for ghosts of exactly
+-- what the carried items build, instead of sampling ghosts: with a cap on the sample, a big
+-- blueprint whose first ghosts lacked items hid the ones that could be built.
+local function has_buildable_ghost(surface, area, force, inv)
+    local map = get_built_from()
+    local names = {}  -- quality -> ghost names
+    for _, item in pairs(inv.get_contents()) do
+        for _, built in ipairs(map[item.name] or {}) do
+            if item.count >= built.count then
+                local list = names[item.quality] or {}
+                names[item.quality] = list
+                list[#list + 1] = built.name
+            end
+        end
+    end
+    if not next(names) then return false end
+    local ghosts = {area = area, force = force, type = "entity-ghost", limit = 1}
+    if surface.count_entities_filtered(ghosts) == 0 then return false end
+    for quality, list in pairs(names) do
+        ghosts.ghost_name, ghosts.quality = list, quality
+        if surface.count_entities_filtered(ghosts) > 0 then return true end
+    end
+    return false
 end
 
 local function upgrade_doable(inv, entity)
@@ -147,7 +197,8 @@ local function has_work(entity, inv)
     local force = entity.force
     return surface.count_entities_filtered({area = area, to_be_deconstructed = true, limit = 1}) > 0
         or surface.count_entities_filtered({area = area, force = force, type = "deconstructible-tile-proxy", limit = 1}) > 0
-        or any_doable(surface, {area = area, force = force, type = {"entity-ghost", "tile-ghost"}}, inv, ghost_doable)
+        or has_buildable_ghost(surface, area, force, inv)
+        or any_doable(surface, {area = area, force = force, type = "tile-ghost"}, inv, tile_ghost_doable)
         or any_doable(surface, {area = area, force = force, to_be_upgraded = true}, inv, upgrade_doable)
         or any_doable(surface, {area = area, force = force, type = "item-request-proxy"}, inv, proxy_doable)
 end
@@ -305,22 +356,10 @@ function M.before_spider_warp(spider)
 end
 
 function M.on_tick_60()
-    local w = storage.fusion_bot_wearers
-    if w and next(w) then
-        for player_index in pairs(w) do
-            local player = game.get_player(player_index)
-            local host = player and player.valid and player_host(player)
-            local state = host and grid_state(host.grid)
-            if state then
-                update(host, state)
-            elseif not (player and player.valid) then
-                w[player_index] = nil  -- player removed from the game
-            elseif host then
-                w[player_index] = nil  -- unequipped
-                take_away(host)
-            end
-            -- else no character for now (cargo pod): keep the player, see M.sync
-        end
+    -- Every player, not just registered wearers: a character can be swapped without an event
+    -- we'd see (leaving a tiny body on Lumos), and a wearer missed once would stay missed.
+    if ACTIVE then
+        for _, player in pairs(game.connected_players) do M.sync(player) end
     end
 
     local s = storage.fusion_bot_spiders

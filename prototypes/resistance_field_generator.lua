@@ -1,7 +1,7 @@
 -- Resistance Field Generator, "the Juggernaut" (runtime: equipment/resistance_field_generator.lua).
 --
 -- Weakens crowd-control stickers on the wearer: 10/20/30/40/50% by quality, +20 points
--- with a Promethium Core of the generator's quality or better. Inert equipment; script
+-- with a Promethium Core of the generator's quality or better. Draws a constant 1 MW; script
 -- swaps each sticker for a weakened copy the moment it lands.
 --
 -- The CC sticker list and the trigger flags that make stickers raise
@@ -14,16 +14,17 @@ local TINT         = {r = 1, g = 0.55, b = 0.2, a = 1}
 
 data:extend({
   {
-    type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
+    type        = "electric-energy-interface-equipment",  -- the effect is in script
     name        = EQUIP,
     take_result = EQUIP,
     sprite      = {filename = "__base__/graphics/equipment/energy-shield-mk2-equipment.png",
                    width = 128, height = 128, scale = 0.5, priority = "medium", tint = TINT},
     shape       = {width = 2, height = 2, type = "full"},
     categories  = MK2_CATEGORY,
-    energy_source = {type = "electric", usage_priority = "tertiary", buffer_capacity = "0J"},
-    show_power_production_in_tooltip = false,  -- nothing to show: produces and uses nothing
-    show_power_usage_in_tooltip     = false,
+    -- A constant 1 MW, busy or not. Only a drain: it works without power too.
+    energy_source = {type = "electric", usage_priority = "secondary-input", buffer_capacity = "100kJ"},
+    energy_usage  = "1MW",
+    show_power_production_in_tooltip = false,
     show_stored_energy_in_tooltip   = false,
   },
   {

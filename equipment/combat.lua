@@ -139,6 +139,26 @@ local function spawn_bots(host, owner, bot_name, quality_name, count)
   end
 end
 
+-- The nearest enemy worth deploying for, or nil. Asteroids are military targets of the enemy
+-- force, so drones used to deploy on space platforms (2026-12-28). When the nearest target is
+-- an asteroid, look for anything else hostile in range: that extra search only runs near
+-- asteroids, at most once a second per roboport.
+local function find_threat(host, range)
+  local surface, position, force = host.surface, host.position, host.force
+  local nearest = surface.find_nearest_enemy({position = position, max_distance = range, force = force})
+  if not nearest or nearest.type ~= "asteroid" then return nearest end
+  local enemies = {}
+  for _, other in pairs(game.forces) do
+    if force.is_enemy(other) then enemies[#enemies + 1] = other end
+  end
+  for _, e in pairs(surface.find_entities_filtered({
+    position = position, radius = range, force = enemies, is_military_target = true,
+  })) do
+    if e.type ~= "asteroid" and e.destructible then return e end
+  end
+  return nil
+end
+
 -- One grid's combat roboports: deploy drones when an enemy is in range, then cool down.
 -- next_check: equipment name -> tick of its next check. boosts(quality): Promethium Core.
 local function run_roboports(grid, host, owner, next_check, boosts)
@@ -148,12 +168,13 @@ local function run_roboports(grid, host, owner, next_check, boosts)
     if bot_name and tick >= (next_check[equipment.name] or 0) then
       local quality_name  = equipment.quality.name
       local stats         = ROBOPORT_STATS[quality_name] or ROBOPORT_STATS.normal
-      local nearest_enemy = host.surface.find_nearest_enemy({
-        position     = host.position,
-        max_distance = stats.range,
-        force        = host.force,
-      })
+      local nearest_enemy = find_threat(host, stats.range)
       if nearest_enemy then
+        -- Diagnostic for drones deploying with no visible enemy (2026-12-26): names the target
+        -- in factorio-current.log. At most one line per roboport per 30 s.
+        local e = nearest_enemy
+        log(string.format("[combat-roboport] %s deployed for %s: target %s (%s), force %s, at %.0f,%.0f on %s",
+          equipment.name, host.name, e.name, e.type, e.force.name, e.position.x, e.position.y, e.surface.name))
         local count = stats.count
         if boosts and boosts(equipment.quality) then count = math.ceil(count * CORE_DRONE_FACTOR) end
         spawn_bots(host, owner, bot_name, quality_name, count)

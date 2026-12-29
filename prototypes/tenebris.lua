@@ -89,7 +89,7 @@ local goggles_recipe = {
 
 local BIOBEACON_ICON = "__tenebris-prime__/graphics/icons/biobeacon.png"
 
-local biobeacon_eq = table.deepcopy(data.raw["generator-equipment"]["personal-beacon-equipment"])
+local biobeacon_eq = table.deepcopy(data.raw["electric-energy-interface-equipment"]["personal-beacon-equipment"])
 biobeacon_eq.name        = "personal-biobeacon-equipment"
 biobeacon_eq.take_result = "personal-biobeacon-equipment"
 biobeacon_eq.sprite      = {filename = BIOBEACON_ICON, width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px

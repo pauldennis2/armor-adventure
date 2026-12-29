@@ -1,10 +1,10 @@
 -- Matrix Laser Defense: nine Personal Laser Defenses' worth of firepower in a 4×4 piece.
 --
 -- A plain active-defense-equipment, so the engine fires it with no script: a copy of the
--- vanilla laser firing 3× as fast for 3× the damage, with a thicker purple beam. Energy
--- per second and buffer match nine lasers. Laser damage and shooting-speed research
--- applies (ammo category "laser"). Unlike nine separate lasers it hits one target at a
--- time, not up to nine.
+-- vanilla laser firing 3× as fast for 3× the damage, with a thicker purple beam. The buffer
+-- matches nine lasers, but a shot costs more than theirs would (SHOT_ENERGY). Laser
+-- damage and shooting-speed research applies (ammo category "laser"). Unlike nine separate
+-- lasers it hits one target at a time, not up to nine.
 --
 -- Fits Promethium Armor and the Promethium Spidertron / Warpotron grids (the spider
 -- whitelist in prototypes/promethium_spider.lua). One per grid (equipment/rules.lua).
@@ -13,6 +13,7 @@ local EQUIP = "matrix-laser-defense-equipment"
 local TINT  = {r = 0.75, g = 0.35, b = 1, a = 1}
 local MULT  = 9  -- lasers' worth of damage per second
 local RATE  = 3  -- fire rate vs a personal laser; damage per shot is MULT / RATE
+local SHOT_ENERGY = "350kJ"  -- three laser shots' worth of damage would be 150kJ
 local BEAM_TINT = {r = 0.8, g = 0.4, b = 1, a = 1}
 
 local base = data.raw["active-defense-equipment"]["personal-laser-defense-equipment"]
@@ -50,7 +51,7 @@ data:extend({beam})
 local params = eq.attack_parameters
 params.cooldown        = params.cooldown / RATE
 params.damage_modifier = (params.damage_modifier or 1) * (MULT / RATE)
-params.ammo_type.energy_consumption = (50 * MULT / RATE) .. "kJ"
+params.ammo_type.energy_consumption = SHOT_ENERGY
 local delivery = params.ammo_type.action.action_delivery
 delivery.beam     = BEAM
 delivery.duration = math.ceil(params.cooldown)  -- one shot's worth: beams don't pile up

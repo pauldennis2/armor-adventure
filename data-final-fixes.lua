@@ -38,22 +38,24 @@ end
 if best_hp    == 0 then best_hp    = 50 end
 if best_regen == 0 then best_regen = 12 end
 
-local REGEN_SECONDS = 900
+local REGEN_SECONDS   = 900
+local HP_FACTOR       = 40 / 3   -- 6000 HP where the best shield has 450
+local ENERGY_PER_HP   = 10000    -- J
 
-local our_hp    = math.floor(best_hp * 10)
+local our_hp    = math.floor(best_hp * HP_FACTOR + 0.5)
 local our_regen = math.max(1, math.ceil(our_hp / REGEN_SECONDS))
 log("[armor-adventure] Regenerative Plating: best_hp=" .. best_hp .. "  our_hp=" .. our_hp .. "  our_regen=" .. our_regen .. " HP/s")
 
--- Minimum-cost energy source: 1J per HP, buffer just large enough to fill the shield,
--- flow limit set to exactly what the target regen rate requires.
+-- Flow limit set to exactly what the target regen rate requires. Buffered energy turns into
+-- shield at once, so the buffer holds only a second's worth of the (boosted) regen.
 local regen = data.raw["energy-shield-equipment"]["regenerative-plating"]
 if regen then
   regen.max_shield_value = our_hp
-  regen.energy_per_shield = "1J"
+  regen.energy_per_shield = ENERGY_PER_HP .. "J"
   regen.energy_source = {
     type = "electric",
-    buffer_capacity = our_hp .. "J",
-    input_flow_limit = our_regen .. "W",
+    buffer_capacity = (our_regen * 3 * ENERGY_PER_HP) .. "J",
+    input_flow_limit = (our_regen * ENERGY_PER_HP) .. "W",
     usage_priority = "secondary-input",
   }
 
@@ -64,7 +66,7 @@ if regen then
   intensified.localised_name          = {"equipment-name.regenerative-plating"}
   intensified.take_result             = "regenerative-plating"
   intensified.hidden_in_factoriopedia = true
-  intensified.energy_source.input_flow_limit = (our_regen * 3) .. "W"
+  intensified.energy_source.input_flow_limit = (our_regen * 3 * ENERGY_PER_HP) .. "W"
   data:extend({intensified})
 end
 
@@ -488,6 +490,8 @@ do
       {"personal-combat-roboport",   "core-boost-combat-roboport"},
       {"personal-fusion-roboport",   "core-boost-fusion-roboport"},
       {"resistance-field-generator-equipment", "core-boost-rfg"},
+      {"kinetic-reservoir-equipment", "core-boost-reservoir"},
+      {"phase-mirror-equipment", "core-boost-phase-mirror"},
     }
     local desc = {"", {"armor-adventure.core-intro"}}
     for _, boost in ipairs(BOOSTS) do

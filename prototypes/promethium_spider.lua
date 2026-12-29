@@ -23,6 +23,8 @@ local WHITELIST = {
   "personal-fusion-roboport-equipment",  -- Vesta only
   "resistance-field-generator-equipment",
   "matrix-laser-defense-equipment",
+  "phase-mirror-equipment",
+  "kinetic-reservoir-equipment",
 }
 
 data:extend({

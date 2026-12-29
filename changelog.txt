@@ -8,11 +8,34 @@ Date: 2026-12-24
       drive recharges.
     - The Personal Time Stopper now also slows the attack speed of nearby enemy turrets, to about
       a fifth.
+    - Phase Mirror, equipment for the Promethium Armor and the Promethium Warpotron: when a hit
+      gets through your shields, you survive it and send out mirror images that draw the enemy
+      turrets' fire and shoot back weakly at nearby enemies. With a Promethium Core, you also
+      slip out of phase for a moment and can't be hurt. More and stronger images and a shorter
+      cooldown (300 to 180 seconds) at higher quality. Each use takes a full charge of 240 MJ.
+    - Kinetic Reservoir, equipment for both: stores the damage enemies deal you and lets it go as
+      a shockwave when full. Larger and stronger at higher quality. With a Promethium Core, gun
+      turret damage research applies to it.
   Changes:
+    - Personal Tesla Turret: 2 MJ per shot (was 300 kJ), range 20 (was 25).
+    - Matrix Laser Defense: 350 kJ per shot (was 150 kJ).
+    - The Personal Beacon and Personal Biobeacon no longer generate power. They use none either.
+    - The Promethium Core and the Resistance Field Generator each draw a constant 1 MW.
+    - Regenerative Plating: a third more shield, at 10 kJ per hitpoint (was 1 J). It no longer
+      holds a second full shield in its energy buffer.
+    - Personal Time Stopper: shorter, 5/8/11/14/20 seconds by quality (was 10/12/15/20/30).
+    - Higher physical resistance for the Promethium Warpotron (60/75%, was 20/65%) and, with
+      buffed resistances on, the Promethium Armor (50/70%, was 25/60%).
+    - The Regenerative Plating in a Promethium Warpotron now benefits from its resistances, as it
+      always did in the armor.
     - The Promethium Warpotron is immune to fire and can't be set alight.
     - With Maraxsis installed, the Promethium Warpotron no longer offers the trench as a
       destination: it got stuck there.
   Bugfixes:
+    - Personal Combat Roboports no longer deploy drones against asteroids.
+    - The Personal Fusion Roboport no longer stops working after you open the map or use remote
+      view, or after returning from a tiny body on Lumos. It also no longer misses ghosts it can
+      build in a large blueprint that is mostly missing items.
     - The Gigantic Chitinous Shell gets the quality of the Gigantoid Spitter or Pheromone Emitter
       it came from. It always came out normal.
 ---------------------------------------------------------------------------------------------------

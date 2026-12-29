@@ -7,10 +7,10 @@ regen_plating.categories  = MK2_CATEGORY
 regen_plating.sprite      = {filename = "__armor-adventure__/graphics/icons/regenerative-plating.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
 data:extend({ regen_plating })
 
--- Personal Combat Roboports: all behaviour lives in control.lua (looked up by name).
+-- Personal Combat Roboports and the personal beacon: all behaviour lives in script (looked up by name).
 -- An electric-energy-interface with no production, usage or buffer is fully inert: no robot
 -- slots and, with its tooltip lines off, no stats (robot limit 0, 0x0 area, ...).
-local function combat_roboport_eq(name, icon)
+local function scripted_eq(name, icon)
   return {
     type        = "electric-energy-interface-equipment",  -- inert: all behaviour is in script
     name        = name,
@@ -24,16 +24,11 @@ local function combat_roboport_eq(name, icon)
     show_stored_energy_in_tooltip   = false,
   }
 end
-local combat_roboport            = combat_roboport_eq("personal-combat-roboport",            "__armor-adventure__/graphics/icons/pcr-defender.png")
-local combat_roboport_distractor = combat_roboport_eq("personal-combat-roboport-distractor", "__armor-adventure__/graphics/icons/pcr-distractor.png")
-local combat_roboport_destroyer  = combat_roboport_eq("personal-combat-roboport-destroyer",  "__armor-adventure__/graphics/icons/pcr-destroyer.png")
+local combat_roboport            = scripted_eq("personal-combat-roboport",            "__armor-adventure__/graphics/icons/pcr-defender.png")
+local combat_roboport_distractor = scripted_eq("personal-combat-roboport-distractor", "__armor-adventure__/graphics/icons/pcr-distractor.png")
+local combat_roboport_destroyer  = scripted_eq("personal-combat-roboport-destroyer",  "__armor-adventure__/graphics/icons/pcr-destroyer.png")
 
-local personal_beacon_eq = table.deepcopy(data.raw["generator-equipment"]["fusion-reactor-equipment"])
-personal_beacon_eq.name       = "personal-beacon-equipment"
-personal_beacon_eq.take_result = "personal-beacon-equipment"
-personal_beacon_eq.shape      = {width = 2, height = 2, type = "full"}
-personal_beacon_eq.categories = MK2_CATEGORY
-personal_beacon_eq.sprite     = {filename = "__base__/graphics/icons/beacon.png", width = 64, height = 64, scale = 1}  -- 2×2 cells × 32 px
+local personal_beacon_eq = scripted_eq("personal-beacon-equipment", "__base__/graphics/icons/beacon.png")
 
 data:extend({ combat_roboport, combat_roboport_distractor, combat_roboport_destroyer, personal_beacon_eq })
 
@@ -105,17 +100,17 @@ ptt.categories = MK2_CATEGORY
 ptt.energy_source = {
   type            = "electric",
   usage_priority  = "secondary-input",
-  buffer_capacity = "500kJ",
+  buffer_capacity = "4MJ",  -- two shots; must hold at least one or it never fires
 }
 ptt.attack_parameters = {
   type            = "beam",
   cooldown        = 60,
-  range           = 25,
+  range           = 20,
   range_mode      = "center-to-bounding-box",
   damage_modifier = 1,
   ammo_category   = "personal-tesla",
   ammo_type = {
-    energy_consumption = "300kJ",
+    energy_consumption = "2MJ",
     action = {
       type = "direct",
       action_delivery = {
@@ -136,7 +131,7 @@ ptt.attack_parameters = {
               action_delivery = {
                 type          = "beam",
                 beam          = "personal-tesla-turret-beam",
-                max_length    = 25,
+                max_length    = 20,
                 duration      = 30,
                 add_to_shooter = false,
                 destroy_with_source_or_target = false,

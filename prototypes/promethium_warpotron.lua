@@ -77,6 +77,12 @@ spider.healing_per_tick = prom.healing_per_tick
 spider.inventory_size   = TRUNK
 spider.equipment_grid   = GRID
 
+-- Many small hits (Castra's gun turrets) should wear it down slowly: more than the
+-- spidertron's 20/65. Through equipment/battle_kit.lua these also protect its plating.
+for _, r in ipairs(spider.resistances) do
+  if r.type == "physical" then r.decrease, r.percent = 60, 75 end
+end
+
 -- Fireproof: it flies, so burning ground shouldn't hurt it. Ground fire hits the body and
 -- the invisible leg separately and both pass damage on, so both need the resistance; the
 -- flag keeps burning stickers off. (Castra's enemy flame upgrades beat the spidertron's

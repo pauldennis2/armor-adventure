@@ -14,11 +14,11 @@ local PTS_SLOW_RADIUS = {normal=3, uncommon=7, rare=11, epic=15, legendary=19}
 local PTS_COOLDOWN    = 60 * 60  -- 60s cooldown after effect ends
 
 local PTS_DURATION_BY_QUALITY = {
-  normal    = 10 * 60,
-  uncommon  = 12 * 60,
-  rare      = 15 * 60,
-  epic      = 20 * 60,
-  legendary = 30 * 60,
+  normal    = 5 * 60,
+  uncommon  = 8 * 60,
+  rare      = 11 * 60,
+  epic      = 14 * 60,
+  legendary = 20 * 60,
 }
 
 -- ─── Turrets ─────────────────────────────────────────────────────────────────

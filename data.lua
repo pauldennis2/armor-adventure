@@ -8,11 +8,14 @@ require("prototypes.tenebris")         -- likewise (the shadow-gem trigger tech)
 require("prototypes.cerys")            -- Personal Radiative Heater (Cerys only)
 require("prototypes.resistance_field_generator")
 require("prototypes.matrix_laser_defense")
+require("prototypes.battle_equipment")  -- Phase Mirror, Kinetic Reservoir
 require("prototypes.promethium_core")  -- after equipment: copies the tesla turret
 require("prototypes.promethium_spider") -- after all equipment: adds its category to the whitelist
 require("prototypes.promethium_warpotron") -- after the spider: copies its stats (Rabbasca Underground only)
 require("prototypes.technology")
 require("prototypes.entity")
+require("prototypes.mirror_images")    -- after entity (armor animation) and the Warpotron
+require("prototypes.battle_effects")   -- shockwave and mirror image beam
 require("prototypes.shortcuts")
 require("prototypes.tips")
 require("prototypes.tiles")

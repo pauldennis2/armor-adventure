@@ -29,6 +29,7 @@ local radiative_heater = require("equipment.radiative_heater")
 local resistance_field_generator = require("equipment.resistance_field_generator")
 local promethium_spider = require("equipment.promethium_spider")
 local promethium_warpotron = require("equipment.promethium_warpotron")
+local battle_kit      = require("equipment.battle_kit")
 local void_exposure   = require("equipment.void_exposure")
 local armor           = require("lib.armor")
 
@@ -214,8 +215,11 @@ script.on_event(defines.events.on_player_cursor_stack_changed, rules.on_cursor_s
 script.on_event(defines.events.on_pre_player_crafted_item, forging_station.on_armor_handcraft)
 script.on_event(defines.events.on_player_crafted_item,     forging_station.on_armor_handcraft)
 
-script.on_event(defines.events.on_entity_damaged, combat.on_entity_damaged,
-  {{filter = "type", type = "character"}})
+-- The Phase Mirror goes first: it may undo the hit the safety hatch would react to.
+script.on_event(defines.events.on_entity_damaged, function(event)
+  if battle_kit.on_damaged(event) then return end
+  if event.entity.valid and event.entity.type == "character" then combat.on_entity_damaged(event) end
+end, battle_kit.DAMAGE_FILTER)
 
 -- ─── Inputs and shortcuts ────────────────────────────────────────────────────
 
@@ -290,6 +294,7 @@ script.on_nth_tick(10, function()
   combat.on_tick_10()                -- safety hatch invulnerability expiry
   promethium_warpotron.on_tick_10()  -- pending warps (only while one is pending)
   time_stopper.on_tick_10()          -- slowed turrets (only during a time stop)
+  battle_kit.on_tick_10()            -- shockwaves, phase and mirror images (only in a fight)
 end)
 script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
 

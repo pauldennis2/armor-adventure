@@ -1,0 +1,25 @@
+images last a bit too long
+
+Reservoir looks bad
+
+Increase the energy cost of the personal tesla. Currently 300 kJ, real turret is 12,0000 kJ per shot. Let's go to... 2 MJ per shot.
+
+Complete damage immunity on character now??
+
+Scale range down on personal tesla to 20
+
+Reduce duration of the personal time stopper to 5/8/11/14/20
+
+Up the energy cost on the MLD. 350 kj per shot, up from Rewrite description. Just x3 speed and damage of a regular laser.
+
+Promethium Core - consumes 1 MW, regardless of what it's doing
+
+Increase regenerative plating to 6k from 4.5k. Increase energy consumption to 10 kJ per hitpoint
+
+The juggernaut - remove "on the wearer or on the promethium warpotron"
+
+Resistance field generator... ideally takes energy in combat? But not through a script. If it would need a script, just make it take 1 MW.
+
+Personal combat roboport - maybe should cost some energy when it's triggered? I dunno, that one makes less sense.
+
+Phase mirror consumes... 240 MJ over 3 seconds to project the images
