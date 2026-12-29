@@ -7,7 +7,7 @@
 -- registration replaces the first. So every event shared by several features is
 -- registered here, once, and dispatches to the modules. Modules don't register those.
 -- Events only one module uses may be registered by that module:
---   quests/quests.lua:            on_nth_tick 1, 3, 20, 59, 3600; built, mined, died,
+--   quests/quests.lua:            on_nth_tick 1, 20, 59, 3600; built, mined, died,
 --                                 script trigger effects, funnel inputs, on_load
 --   equipment/fusion_roboport.lua: on_pre_player_died
 -- quests/quests.lua's built dispatch also registers Promethium Spidertrons and Warpotrons
@@ -30,6 +30,7 @@ local resistance_field_generator = require("equipment.resistance_field_generator
 local promethium_spider = require("equipment.promethium_spider")
 local promethium_warpotron = require("equipment.promethium_warpotron")
 local battle_kit      = require("equipment.battle_kit")
+local point_defense   = require("equipment.point_defense")
 local void_exposure   = require("equipment.void_exposure")
 local armor           = require("lib.armor")
 
@@ -245,7 +246,11 @@ script.on_event("armor-adventure-locate-spiders", function(event)
   promethium_spider.print_locations(game.players[event.player_index])
 end)
 
-script.on_event("armor-adventure-open-personal-beacon", personal_beacon.on_open_input)
+-- Right-click on equipment in the armor grid.
+script.on_event("armor-adventure-open-personal-beacon", function(event)
+  personal_beacon.on_open_input(event)
+  radiative_heater.on_toggle_input(event)
+end)
 
 -- ─── GUIs ────────────────────────────────────────────────────────────────────
 
@@ -281,6 +286,8 @@ end)
 
 -- ─── World ───────────────────────────────────────────────────────────────────
 
+script.on_event({defines.events.on_player_built_tile, defines.events.on_robot_built_tile}, pocket.on_built_tile)
+
 script.on_event(defines.events.on_chunk_generated, function(event)
   if pocket.on_chunk_generated(event) then return end
   quests.on_chunk_generated(event)
@@ -296,7 +303,14 @@ script.on_nth_tick(10, function()
   time_stopper.on_tick_10()          -- slowed turrets (only during a time stop)
   battle_kit.on_tick_10()            -- shockwaves, phase and mirror images (only in a fight)
 end)
-script.on_nth_tick(30, combat.on_tick_30)       -- combat roboports
+script.on_nth_tick(30, function()
+  combat.on_tick_30()         -- combat roboports
+  point_defense.on_tick_30()  -- who has a Point Laser Defense and an enemy around
+end)
+script.on_nth_tick(3, function()
+  point_defense.on_tick_3()  -- incoming rockets (only with an enemy around)
+  quests.on_tick_3()         -- Moshine train direction
+end)
 
 script.on_nth_tick(60, function()
   time_stopper.on_tick_60()

@@ -30,3 +30,23 @@ void.autoplace          = nil
 void.hidden             = true
 
 data:extend({floor, void})
+
+-- Locked floor and exit marker: what the room has until Pocket Dimension Construction is
+-- researched (equipment/pocket_dimension.lua swaps them). They look the same, but nothing can
+-- be built on them, by hand, robot or blueprint: "object" and "water_tile" stop buildings,
+-- "water_tile" also stops concrete and other flooring, "car" stops vehicles. Characters
+-- collide with none of these, so they can be walked on. Flooring that
+-- ignores all this is undone in script (on_built_tile in equipment/pocket_dimension.lua).
+for _, base in ipairs({floor, data.raw["tile"]["tutorial-grid"]}) do
+  local locked = table.deepcopy(base)
+  locked.name               = (base == floor) and "pocket-dimension-floor-locked" or "pocket-dimension-marker-locked"
+  locked.localised_name     = {"tile-name.pocket-dimension-floor"}
+  locked.order              = "z[other]-b[" .. locked.name .. "]"
+  locked.hidden             = true
+  locked.minable            = nil
+  locked.placeable_by       = nil
+  locked.default_cover_tile = nil
+  locked.autoplace          = nil
+  locked.collision_mask     = {layers = {ground_tile = true, object = true, water_tile = true, car = true}}
+  data:extend({locked})
+end

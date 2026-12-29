@@ -492,6 +492,8 @@ do
       {"resistance-field-generator-equipment", "core-boost-rfg"},
       {"kinetic-reservoir-equipment", "core-boost-reservoir"},
       {"phase-mirror-equipment", "core-boost-phase-mirror"},
+      {"point-laser-defense-equipment", "core-boost-point-laser"},
+      {"personal-radiative-heater-equipment", "core-boost-heater"},
     }
     local desc = {"", {"armor-adventure.core-intro"}}
     for _, boost in ipairs(BOOSTS) do

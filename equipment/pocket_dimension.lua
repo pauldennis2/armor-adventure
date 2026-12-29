@@ -29,9 +29,20 @@ end
 local PD_FLOOR  = "pocket-dimension-floor"
 local PD_VOID   = "pocket-dimension-void"
 local PD_MARKER = "tutorial-grid"
+-- The same two, but nothing can be built on them: used until Pocket Dimension Construction
+-- (CONSTRUCTION_TECH) is researched.
+local PD_FLOOR_LOCKED  = "pocket-dimension-floor-locked"
+local PD_MARKER_LOCKED = "pocket-dimension-marker-locked"
+local CONSTRUCTION_TECH = "pocket-dimension-roboport"
 -- Tiles that count as "not floor" inside the area: void, old out-of-map walls,
 -- stale exit markers, and the lab floor used before 0.2.2.
-local PD_REPLACEABLE = {[PD_VOID] = true, ["out-of-map"] = true, [PD_MARKER] = true, ["lab-dark-2"] = true}
+local PD_REPLACEABLE = {[PD_VOID] = true, ["out-of-map"] = true, [PD_MARKER] = true, ["lab-dark-2"] = true,
+                        [PD_FLOOR_LOCKED] = true, [PD_MARKER_LOCKED] = true}
+
+local function construction_unlocked(force)
+  local tech = force.technologies[CONSTRUCTION_TECH]
+  return tech ~= nil and tech.researched
+end
 
 -- The room's full footprint, outer walls included. Everything outside it is void.
 local function in_room_footprint(x, y)
@@ -64,14 +75,17 @@ end
 -- Update the pocket dimension's usable area for the current PDG quality.
 -- Every tile outside the current area becomes void, so nothing can be built,
 -- reached or walked on there. Inside, only void/old/marker tiles become floor;
--- any floor the player placed is left alone.
+-- any floor the player placed is left alone. While construction is locked, the whole floor is
+-- the locked kind instead, player-placed floor included; buildings already there stay.
 -- Shrinking the area (entering with a lower-quality PDG) destroys whatever stands
 -- outside the new boundary: accepted, since players should only ever upgrade.
 -- A 2-tile gap in the south boundary at x = -1..0 is the walk-out exit.
-local function apply_pocket_area(surface, q_level)
+local function apply_pocket_area(surface, q_level, unlocked)
   local H  = PD_HALF
   local HQ = quality_to_half(q_level)
-  local tiles = {}
+  local floor  = unlocked and PD_FLOOR or PD_FLOOR_LOCKED
+  local marker = unlocked and PD_MARKER or PD_MARKER_LOCKED
+  local tiles, void = {}, {}
   for x = -(H + 2), H + 1 do
     for y = -(H + 1), H do
       local want
@@ -80,18 +94,21 @@ local function apply_pocket_area(surface, q_level)
       local is_marker = (x == -1 or x == 0) and y == HQ - 1
       local current   = surface.get_tile(x, y).name
       if is_marker then
-        want = PD_MARKER
+        want = marker
       elseif inside or is_gap then
-        if PD_REPLACEABLE[current] then want = PD_FLOOR end
+        if PD_REPLACEABLE[current] or not unlocked then want = floor end
       else
         want = PD_VOID
       end
       if want and want ~= current then
-        tiles[#tiles + 1] = {name = want, position = {x, y}}
+        local list = want == PD_VOID and void or tiles
+        list[#list + 1] = {name = want, position = {x, y}}
       end
     end
   end
-  if #tiles > 0 then surface.set_tiles(tiles) end
+  if #void > 0 then surface.set_tiles(void) end
+  -- Not removing what collides: the locked floor collides with every building.
+  if #tiles > 0 then surface.set_tiles(tiles, true, false) end
   fill_pocket_void(surface)
   return HQ
 end
@@ -229,8 +246,7 @@ local function get_or_create_pocket_surface(player)
     end
   end
   surface.set_property("pocket-magnitude", 1)
-  local pd_roboport_tech = player.force.technologies["pocket-dimension-roboport"]
-  surface.set_property("pocket-construction-access", (pd_roboport_tech and pd_roboport_tech.researched) and 1 or 0)
+  surface.set_property("pocket-construction-access", construction_unlocked(player.force) and 1 or 0)
   return surface
 end
 
@@ -279,7 +295,7 @@ local function enter_pocket_dimension(player)
     hq       = hq,
   }
   local surface  = get_or_create_pocket_surface(player)
-  apply_pocket_area(surface, q_level)
+  apply_pocket_area(surface, q_level, construction_unlocked(player.force))
   local dest_pos = {0, hq - 4}
   origin_surface.create_entity({name = "big-explosion", position = origin_pos})
   player.teleport(dest_pos, surface)
@@ -311,12 +327,46 @@ function M.toggle(player)
   end
 end
 
--- Researching the pocket roboport tech opens existing pocket dimensions to construction.
+-- Researching Pocket Dimension Construction opens existing pocket dimensions to building.
 function M.on_research_finished(research)
-  if research.name ~= "pocket-dimension-roboport" then return end
+  if research.name ~= CONSTRUCTION_TECH then return end
   for _, p in pairs(research.force.players) do
     local surf = game.surfaces[pocket_surface_name(p)]
-    if surf then surf.set_property("pocket-construction-access", 1) end
+    if surf then
+      surf.set_property("pocket-construction-access", 1)
+      local tiles = {}
+      for locked, open in pairs({[PD_FLOOR_LOCKED] = PD_FLOOR, [PD_MARKER_LOCKED] = PD_MARKER}) do
+        for _, tile in pairs(surf.find_tiles_filtered{name = locked}) do
+          tiles[#tiles + 1] = {name = open, position = tile.position}
+        end
+      end
+      if #tiles > 0 then surf.set_tiles(tiles, true, false) end
+    end
+  end
+end
+
+-- The locked floor's collisions keep out normal flooring, but some mods' ignores them (Solar
+-- Halo's, tested 2026-12-29), and could then be built on: undo it and give the items back.
+function M.on_built_tile(event)
+  local surface = game.surfaces[event.surface_index]
+  if not (surface and is_pocket_dim_surface(surface)) then return end
+  local tiles, count = {}, 0
+  for _, tile in pairs(event.tiles) do
+    local old = tile.old_tile.name
+    if old == PD_FLOOR_LOCKED or old == PD_MARKER_LOCKED then
+      count = count + 1
+      tiles[count] = {name = old, position = tile.position}
+    end
+  end
+  if count == 0 then return end
+  surface.set_tiles(tiles, true, false)
+  if not event.item then return end
+  local stack = {name = event.item.name, count = count, quality = event.quality and event.quality.name or nil}
+  local player = event.player_index and game.get_player(event.player_index)
+  local inserted = player and player.character and player.insert(stack) or 0
+  if inserted < count then
+    stack.count = count - inserted
+    surface.spill_item_stack({position = tiles[1].position, stack = stack, enable_looted = true})
   end
 end
 

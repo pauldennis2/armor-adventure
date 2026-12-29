@@ -1,4 +1,5 @@
--- Phase Mirror and Kinetic Reservoir (runtime: equipment/battle_kit.lua): all behaviour is in
+-- Phase Mirror and Kinetic Reservoir (runtime: equipment/battle_kit.lua), and at the end the
+-- Point Laser Defense: all behaviour is in
 -- script. The Reservoir is inert. The Mirror needs a full buffer to work and script empties
 -- it on use; the engine then refills it from the grid, 240 MJ over 3 seconds
 -- (quality charges faster). Both fit the Promethium Armor and, through the whitelist in
@@ -15,6 +16,14 @@ local PACKS = {
   {"space-science-pack",           1},
   {"electromagnetic-science-pack", 1},
   {"promethium-science-pack",      1},
+}
+
+-- Switched off in features.lua: everything still exists and works, but the technology, recipe
+-- and item are hidden, so nobody can research or craft it.
+local features = require("__armor-adventure__.features")
+local HIDDEN = {
+  ["phase-mirror-equipment"]        = not features.phase_mirror,
+  ["point-laser-defense-equipment"] = not features.point_laser_defense,
 }
 
 -- energy_source: nil for equipment that uses no power.
@@ -37,6 +46,7 @@ local function add(name, base_icon, tint, prerequisites, ingredients, energy_sou
     {
       type                      = "item",
       name                      = name,
+      hidden                    = HIDDEN[name],
       icons                     = {{icon = "__base__/graphics/icons/" .. base_icon .. ".png", tint = tint}},
       place_as_equipment_result = name,
       subgroup                  = "armor-adventure-equipment",
@@ -46,6 +56,7 @@ local function add(name, base_icon, tint, prerequisites, ingredients, energy_sou
     {
       type                = "recipe",
       name                = name,
+      hidden              = HIDDEN[name],
       enabled             = false,
       energy_required     = 30,
       categories          = {"armor-forging"},
@@ -56,6 +67,7 @@ local function add(name, base_icon, tint, prerequisites, ingredients, energy_sou
     {
       type          = "technology",
       name          = name,
+      hidden        = HIDDEN[name],
       icons         = {{icon = "__base__/graphics/technology/" .. base_icon .. ".png", icon_size = 256, tint = tint}},
       prerequisites = prerequisites,
       unit          = {count = 20000, ingredients = table.deepcopy(PACKS), time = 60},
@@ -78,3 +90,13 @@ add("kinetic-reservoir-equipment", "discharge-defense-equipment", {r = 0.75, g =
     {type = "item", name = "supercapacitor",              amount = 50},
     {type = "item", name = "discharge-defense-equipment", amount = 2},
   })
+
+-- Point Laser Defense (runtime: equipment/point_defense.lua): 1 MJ per projectile shot down.
+-- Hidden for now: to be tied to our planet-lumos mod (features.lua).
+add("point-laser-defense-equipment", "personal-laser-defense-equipment", {r = 0.5, g = 1, b = 0.6, a = 1},
+  {"forge-promethium-armor"}, {
+    {type = "item", name = "promethium-dust",                  amount = 50},
+    {type = "item", name = "quantum-processor",                amount = 50},
+    {type = "item", name = "personal-laser-defense-equipment", amount = 4},
+  },
+  {type = "electric", usage_priority = "secondary-input", buffer_capacity = "10MJ", input_flow_limit = "10MW"})

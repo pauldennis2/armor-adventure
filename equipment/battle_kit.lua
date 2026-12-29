@@ -66,7 +66,7 @@ local function image_damage(level) return 10 * (1 + 0.3 * level) end       -- 10
 local CAPACITY      = 10000   -- raw damage
 local WAVE_INTERVAL = 2 * 60  -- at most one shockwave per
 local function wave_radius(level) return 10 + 2 * math.min(level, 4) end   -- 10/12/14/16/18
-local function wave_damage(level) return 300 * (1 + 0.3 * level) end       -- 300 ... 750
+local function wave_damage(level) return 240 * (1 + 0.3 * level) end       -- 240 ... 600
 local WAVE_TICKS    = 36      -- how long the ring lives (prototypes/battle_effects.lua)
 local WAVE_RIM      = 0.3     -- share of the damage left at the rim; full strength at the center
 

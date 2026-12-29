@@ -74,3 +74,22 @@ local beam = table.deepcopy(data.raw["beam"]["electric-beam"])
 beam.name   = "mirror-image-beam"
 beam.action = nil
 data:extend({beam})
+
+-- Point Laser Defense: the vanilla laser beam in white, without its damage. Its sprites are
+-- red, which no tint can turn white, so these are copies with the colour taken out.
+local laser = table.deepcopy(data.raw["beam"]["laser-beam"])
+laser.name   = "point-laser-beam"
+laser.action = nil
+local WHITE = "__armor-adventure__/graphics/entity/white-laser/"
+local function whiten(t)
+  if t.filename then
+    local file = t.filename:match("^__base__/graphics/entity/laser%-turret/(laser%-[be][^/]*)$")
+    if file then t.filename = WHITE .. file end
+    if t.tint then t.tint = {0.35, 0.35, 0.35} end  -- the glow on the ground
+  end
+  for _, v in pairs(t) do
+    if type(v) == "table" then whiten(v) end
+  end
+end
+whiten(laser.graphics_set)
+data:extend({laser})

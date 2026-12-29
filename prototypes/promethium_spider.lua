@@ -25,6 +25,7 @@ local WHITELIST = {
   "matrix-laser-defense-equipment",
   "phase-mirror-equipment",
   "kinetic-reservoir-equipment",
+  "point-laser-defense-equipment",
 }
 
 data:extend({

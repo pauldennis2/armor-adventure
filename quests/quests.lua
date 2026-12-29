@@ -164,8 +164,9 @@ end
 -- Train-rotation detection for Moshine motion-data recipes (every 3 ticks = 20/s).
 -- High frequency needed because the target train completes multiple laps per second;
 -- combined with distance-adaptive sampling in moshine.lua this stays cheap.
-if moshine then
-    script.on_nth_tick(3, function() moshine.on_tick_3() end)
+-- on_nth_tick(3) is owned by control.lua, which calls this.
+function M.on_tick_3()
+    if moshine then moshine.on_tick_3() end
 end
 
 -- Script trigger effects (mind control hit, tesla turret damage).

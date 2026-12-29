@@ -110,16 +110,13 @@ data:extend({
     prerequisites = {"forge-promethium-armor", "cerys-radiative-heaters"},
     unit = {  -- placeholder cost
       count = 10000,
+      -- Exactly what the Cerys lab takes: it is the only lab for Cerys's Reverse-engineered
+      -- science pack, so any other pack here would make this impossible to research.
       ingredients = {
-        {"automation-science-pack",      1},
-        {"logistic-science-pack",        1},
-        {"chemical-science-pack",        1},
-        {"production-science-pack",      1},
-        {"utility-science-pack",         1},
-        {"space-science-pack",           1},
-        {"electromagnetic-science-pack", 1},
-        {"cryogenic-science-pack",       1},
-        {"promethium-science-pack",      1},
+        {"logistic-science-pack",  1},
+        {"space-science-pack",     1},
+        {"cryogenic-science-pack", 1},
+        {"cerysian-science-pack",  1},
       },
       time = 60,
     },
