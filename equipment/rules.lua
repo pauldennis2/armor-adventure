@@ -35,6 +35,7 @@ local UNIQUE_EQUIPMENT = {
   ["promethium-core-equipment"]           = "promethium-core",
   ["resistance-field-generator-equipment"] = "resistance-field-generator",
   ["matrix-laser-defense-equipment"]      = "matrix-laser-defense",
+  ["shield-matrix-equipment"]             = "shield-matrix",
   ["phase-mirror-equipment"]              = "phase-mirror",
   ["kinetic-reservoir-equipment"]         = "kinetic-reservoir",
   ["point-laser-defense-equipment"]       = "point-laser-defense",
@@ -46,6 +47,9 @@ local UNIQUE_EQUIPMENT = {
   ["personal-time-stopper-intensified"]              = "personal-time-stopper",
   ["pocket-dimension-generator-intensified"]         = "pocket-dimension-generator",
 }
+for name in pairs(require("lib.prismatic").INDEX) do  -- Planet Crucible only
+  UNIQUE_EQUIPMENT[name] = "matrix-laser-defense"
+end
 if HAS_RABBASCA then
   UNIQUE_EQUIPMENT[PERSONAL_WARP_PYLON_EQUIP] = "personal-warp-pylon"
 end
@@ -66,7 +70,8 @@ local UNIQUE_GROUP_LABEL = {
   ["personal-fusion-roboport"]    = {"item-name.personal-fusion-roboport"},
   ["promethium-core"]             = {"item-name.promethium-core-equipment"},
   ["resistance-field-generator"]  = {"item-name.resistance-field-generator-equipment"},
-  ["matrix-laser-defense"]        = {"item-name.matrix-laser-defense-equipment"},
+  ["matrix-laser-defense"]        = {"armor-adventure.group-matrix-laser"},
+  ["shield-matrix"]               = {"item-name.shield-matrix-equipment"},
   ["phase-mirror"]                = {"item-name.phase-mirror-equipment"},
   ["kinetic-reservoir"]           = {"item-name.kinetic-reservoir-equipment"},
   ["point-laser-defense"]         = {"item-name.point-laser-defense-equipment"},
@@ -199,13 +204,14 @@ function M.enforce_quality_gates_all_players()
     local to_remove = {}
     for _, eq in pairs(grid.equipment) do
       if quality_gated(eq.name) and eq.quality.level > armor_level then
-        to_remove[#to_remove + 1] = {name = eq.name, quality = eq.quality.name, eq = eq}
+        to_remove[#to_remove + 1] = {quality = eq.quality.name, eq = eq}
       end
     end
     for _, entry in ipairs(to_remove) do
       if entry.eq.valid then
-        grid.take({equipment = entry.eq})
-        player.insert({name = entry.name, count = 1, quality = entry.quality})
+        -- The item it takes out as: swapped-in copies have no item of their own.
+        local taken = grid.take({equipment = entry.eq})
+        if taken then player.insert({name = taken.name, count = 1, quality = entry.quality}) end
       end
     end
     ::continue::

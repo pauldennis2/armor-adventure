@@ -1,6 +1,7 @@
 # Release checklist
 
-Run before every public release. This step exists because 0.5.0 shipped a load error that
+Only run this when asked to, or for a particular reason: as of 2026-12-29 the mod isn't being
+prepared for public release. For a public release, run it every time. This step exists because 0.5.0 shipped a load error that
 only happened without Panglia: the time stopper's shortcut was always defined, but the
 technology it unlocks from only existed with Panglia. Every test ran with the full mod
 list, so nobody saw it.

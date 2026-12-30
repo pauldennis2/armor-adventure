@@ -23,10 +23,14 @@ local WHITELIST = {
   "personal-fusion-roboport-equipment",  -- Vesta only
   "resistance-field-generator-equipment",
   "matrix-laser-defense-equipment",
+  "shield-matrix-equipment",
   "phase-mirror-equipment",
   "kinetic-reservoir-equipment",
   "point-laser-defense-equipment",
 }
+for _, element in ipairs(require("__armor-adventure__.lib.prismatic").ELEMENTS) do
+  WHITELIST[#WHITELIST + 1] = element.name  -- Planet Crucible only
+end
 
 data:extend({
   {type = "equipment-category", name = CATEGORY},

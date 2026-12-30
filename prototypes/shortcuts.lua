@@ -82,6 +82,23 @@ data:extend({
     small_icon               = "__base__/graphics/icons/spidertron.png",
     small_icon_size          = 64,
   },
+  -- Armor Forging Station locator: prints where one placed station is. Same hotkey rule.
+  {
+    type         = "custom-input",
+    name         = "armor-adventure-locate-forging-station",
+    key_sequence = "",
+    consuming    = "none",
+  },
+  {
+    type                     = "shortcut",
+    name                     = "armor-adventure-locate-forging-station",
+    action                   = "lua",
+    associated_control_input = "armor-adventure-locate-forging-station",
+    icon                     = "__armor-adventure__/graphics/icons/armor-forging-station.png",
+    icon_size                = 64,
+    small_icon               = "__armor-adventure__/graphics/icons/armor-forging-station.png",
+    small_icon_size          = 64,
+  },
 })
 
 data:extend({

@@ -1,5 +1,7 @@
 -- Armor Forging Station (AFS): its crafting-speed bonus while equipped, and placing an
--- AFS spilled from a consumed armor's grid as a working building.
+-- AFS spilled from a consumed armor's grid as a working building, and the station locator.
+
+local print_location = require("lib.locate")
 
 local M = {}
 
@@ -97,6 +99,49 @@ function M.on_armor_handcraft(event)
   if not (event.recipe and recipe_consumes_armor(event.recipe)) then return end
   local player = game.get_player(event.player_index)
   if player then place_spilled_afs(player) end
+end
+
+-- Locator (shortcut bar button and its unbound hotkey, wired in control.lua): prints where
+-- one placed station is or, if none is placed, one that a logistic network can supply (any
+-- quality). Looks on the player's own surface first. Costs nothing unless asked.
+local function stored_station(network)
+  for quality in pairs(prototypes.quality) do
+    local item = {name = AFS_ITEM, quality = quality}
+    if network.get_item_count(item) > 0 then
+      for _, points in pairs(network.get_supply_points(item)) do
+        if points[1] then return points[1].owner end
+      end
+    end
+  end
+end
+
+function M.print_location(player)
+  local force, here = player.force, player.physical_surface
+  local surfaces = {here}
+  for _, surface in pairs(game.surfaces) do
+    if surface ~= here then surfaces[#surfaces + 1] = surface end
+  end
+  if force.get_entity_count(AFS_ITEM) > 0 then
+    for _, surface in ipairs(surfaces) do
+      local found = surface.find_entities_filtered({name = AFS_ITEM, force = force, limit = 1})[1]
+      if found then
+        print_location(player, found)
+        return
+      end
+    end
+  end
+  local networks = force.logistic_networks
+  for _, surface in ipairs(surfaces) do
+    for _, network in ipairs(networks[surface.name] or {}) do
+      local holder = stored_station(network)
+      if holder then
+        player.print({"armor-adventure.forging-station-locator-stored"})
+        print_location(player, holder)
+        return
+      end
+    end
+  end
+  player.print({"armor-adventure.forging-station-locator-none"})
 end
 
 return M

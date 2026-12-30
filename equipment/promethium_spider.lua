@@ -10,6 +10,7 @@
 -- spiders drop out the next time the registry is read.
 
 local fusion_roboport = require("equipment.fusion_roboport")
+local print_location  = require("lib.locate")
 
 local M = {}
 
@@ -83,13 +84,7 @@ function M.print_locations(player)
   for _, spider in ipairs(M.all()) do
     if spider.force == player.force then
       found = true
-      local p, surface = spider.position, spider.surface
-      local where = surface.planet
-        and {"", "[planet=" .. surface.planet.name .. "] ", surface.planet.prototype.localised_name}
-        or (surface.localised_name or surface.name)
-      player.print({"armor-adventure.spider-locator-line", "[entity=" .. spider.name .. "]",
-                    spider.localised_name, where,
-                    string.format("[gps=%d,%d,%s]", math.floor(p.x), math.floor(p.y), spider.surface.name)})
+      print_location(player, spider)
     end
   end
   if not found then player.print({"armor-adventure.spider-locator-none"}) end

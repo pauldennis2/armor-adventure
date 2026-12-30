@@ -26,8 +26,10 @@ local HIDDEN = {
   ["point-laser-defense-equipment"] = not features.point_laser_defense,
 }
 
--- energy_source: nil for equipment that uses no power.
-local function add(name, base_icon, tint, prerequisites, ingredients, energy_source)
+-- energy_source: nil for equipment that uses no power. extra_pack: one more science pack.
+local function add(name, base_icon, tint, prerequisites, ingredients, energy_source, extra_pack)
+  local packs = table.deepcopy(PACKS)
+  if extra_pack then table.insert(packs, {extra_pack, 1}) end
   data:extend({
     {
       type        = "electric-energy-interface-equipment",
@@ -70,7 +72,7 @@ local function add(name, base_icon, tint, prerequisites, ingredients, energy_sou
       hidden        = HIDDEN[name],
       icons         = {{icon = "__base__/graphics/technology/" .. base_icon .. ".png", icon_size = 256, tint = tint}},
       prerequisites = prerequisites,
-      unit          = {count = 20000, ingredients = table.deepcopy(PACKS), time = 60},
+      unit          = {count = 20000, ingredients = packs, time = 60},
       effects       = {{type = "unlock-recipe", recipe = name}},
     },
   })
@@ -89,7 +91,7 @@ add("kinetic-reservoir-equipment", "discharge-defense-equipment", {r = 0.75, g =
     {type = "item", name = "demolisher-heart",            amount = 1},
     {type = "item", name = "supercapacitor",              amount = 50},
     {type = "item", name = "discharge-defense-equipment", amount = 2},
-  })
+  }, nil, "metallurgic-science-pack")
 
 -- Point Laser Defense (runtime: equipment/point_defense.lua): 1 MJ per projectile shot down.
 -- Hidden for now: to be tied to our planet-lumos mod (features.lua).

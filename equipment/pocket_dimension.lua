@@ -1,7 +1,8 @@
 -- Pocket Dimension: a private room surface per player, entered and left with the Pocket
 -- Dimension Generator equipped. Its usable area grows with the generator's quality.
 
-local armor = require("lib.armor")
+local armor      = require("lib.armor")
+local warp_smoke = require("lib.warp_smoke")
 
 local M = {}
 
@@ -250,6 +251,22 @@ local function get_or_create_pocket_surface(player)
   return surface
 end
 
+-- ─── Warp effect ─────────────────────────────────────────────────────────────
+-- Rabbasca's warp smoke on the player for WARP_DELAY ticks before the jump and again on
+-- arrival; without Rabbasca, an explosion at both ends of the jump instead.
+local WARP_DELAY = 30
+
+-- Around the middle of the body; a character's position is at its feet.
+local function smoke_on(player)
+  local character = player.character
+  if not character then return end
+  warp_smoke.play_once(character.surface, {entity = character, offset = {0, -0.7}}, WARP_DELAY, 1)
+end
+
+local function explode(surface, position)
+  if not warp_smoke.AVAILABLE then surface.create_entity({name = "big-explosion", position = position}) end
+end
+
 local function exit_pocket_dimension(player)
   if not is_in_pocket_dimension(player) then return end
   if not has_pocket_generator(player) then
@@ -266,23 +283,29 @@ local function exit_pocket_dimension(player)
   local pd_surface = player.physical_surface
   local pd_pos     = {x = player.physical_position.x, y = player.physical_position.y}
   player.teleport(ret.position, ret.surface)
-  pd_surface.create_entity({name = "big-explosion", position = pd_pos})
-  ret.surface.create_entity({name = "big-explosion", position = ret.position})
+  explode(pd_surface, pd_pos)
+  explode(ret.surface, ret.position)
+  smoke_on(player)
   storage.pocket_dim_return[player.index] = nil
   player.set_shortcut_toggled("pocket-dimension-toggle", false)
 end
 
-local function enter_pocket_dimension(player)
-  if not player.character then return end
+-- Can the player go in? Tells them why not.
+local function may_enter(player)
+  if not player.character or is_in_pocket_dimension(player) then return false end
   if not armor.has_tech(player, "pocket-dimension") then
     player.print({"armor-adventure.pocket-dimension-locked"})
-    return
+    return false
   end
   if not has_pocket_generator(player) then
     player.print({"armor-adventure.pocket-dimension-no-generator"})
-    return
+    return false
   end
-  if is_in_pocket_dimension(player) then return end
+  return true
+end
+
+local function enter_pocket_dimension(player)
+  if not may_enter(player) then return end
 
   player.exit_remote_view()
   local q_level      = get_pdg_quality_level(player)
@@ -297,9 +320,10 @@ local function enter_pocket_dimension(player)
   local surface  = get_or_create_pocket_surface(player)
   apply_pocket_area(surface, q_level, construction_unlocked(player.force))
   local dest_pos = {0, hq - 4}
-  origin_surface.create_entity({name = "big-explosion", position = origin_pos})
+  explode(origin_surface, origin_pos)
   player.teleport(dest_pos, surface)
-  surface.create_entity({name = "big-explosion", position = dest_pos})
+  explode(surface, dest_pos)
+  smoke_on(player)
   player.set_shortcut_toggled("pocket-dimension-toggle", true)
 end
 
@@ -309,22 +333,52 @@ function M.can_emergency_enter(player)
      and has_pocket_generator(player) and not is_in_pocket_dimension(player)
 end
 
--- Pulls the player into their pocket dimension, out of any vehicle first. Returns true if
+-- Pulls the player into their pocket dimension at once, out of any vehicle first. Returns true if
 -- they arrived.
 function M.emergency_enter(player)
   if not M.can_emergency_enter(player) then return false end
   if player.driving then player.driving = false end
+  warp_smoke.play_once(player.physical_surface, player.physical_position, WARP_DELAY, 1)
   enter_pocket_dimension(player)
   return is_in_pocket_dimension(player)
 end
 
+-- Starts the way in or out: smoke now, the jump WARP_DELAY ticks later, by M.on_tick_3.
+-- storage.pocket_pending: player_index -> {entering, due}.
+local function begin(player, entering)
+  local pending = storage.pocket_pending or {}
+  storage.pocket_pending = pending
+  if pending[player.index] or not player.character then return end
+  if entering then
+    if not may_enter(player) then return end
+  elseif not has_pocket_generator(player) then
+    exit_pocket_dimension(player)  -- refuses, and puts them back inside
+    return
+  end
+  player.exit_remote_view()
+  pending[player.index] = {entering = entering, due = game.tick + WARP_DELAY}
+  smoke_on(player)
+end
+
+-- From control.lua's existing 3-tick handler: one next() check while nobody is on the way.
+-- Everything is checked again, since the player may have died or taken off the armor.
+function M.on_tick_3()
+  local pending = storage.pocket_pending
+  if not (pending and next(pending)) then return end
+  for player_index, job in pairs(pending) do
+    if game.tick >= job.due then
+      pending[player_index] = nil
+      local player = game.get_player(player_index)
+      if player and player.character then
+        if job.entering then enter_pocket_dimension(player) else exit_pocket_dimension(player) end
+      end
+    end
+  end
+end
+
 -- Hotkey and shortcut button.
 function M.toggle(player)
-  if is_in_pocket_dimension(player) then
-    exit_pocket_dimension(player)
-  else
-    enter_pocket_dimension(player)
-  end
+  begin(player, not is_in_pocket_dimension(player))
 end
 
 -- Researching Pocket Dimension Construction opens existing pocket dimensions to building.
@@ -387,7 +441,7 @@ function M.on_player_changed_position(player)
   if pd_ret and player.physical_surface.name == pocket_surface_name(player) then
     local pos = player.physical_position
     if pos.y >= (pd_ret.hq or PD_HALF) and math.abs(pos.x) < 1.5 then
-      exit_pocket_dimension(player)
+      begin(player, false)
     end
   end
 end

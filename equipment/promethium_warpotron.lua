@@ -25,6 +25,7 @@
 -- Defense mode (checkbox in the panel, off by default): see "Defense mode" below.
 
 local promethium_spider = require("equipment.promethium_spider")
+local warp_smoke = require("lib.warp_smoke")
 local fusion_roboport   = require("equipment.fusion_roboport")
 
 local M = {}
@@ -212,20 +213,13 @@ end
 -- M.on_tick_10 from control.lua's existing 10-tick handler: one next() check while
 -- nothing is pending.
 
-local SMOKE        = "rabbasca-warp-smoke"
-local HAS_SMOKE    = helpers.is_valid_animation_path(SMOKE)
 local WARP_DELAY   = 60
 local ARRIVE_TICKS = 45
 
 local function play_smoke(spider, ticks)
-  if not HAS_SMOKE then return end
-  local frames = 16  -- the animation's, so it starts on its first frame (as Rabbasca's pylons do)
-  local offset = (frames - (game.tick % frames)) % frames
   -- One cloud, centred on the entity: in game that is where the floating head is drawn
   -- (a second copy raised to the prototype's torso height floated above it, empty).
-  rendering.draw_animation({animation = SMOKE, surface = spider.surface,
-    target = spider, x_scale = 2, y_scale = 2,
-    render_layer = "air-object", time_to_live = ticks, animation_offset = offset})
+  warp_smoke.play(spider.surface, spider, ticks, 2)
 end
 
 -- Starts the warp: smoke now, the jump WARP_DELAY ticks later. The caller has checked that
@@ -314,6 +308,9 @@ end
 -- spot, and then stays. (Warping back by hand lands where it left from, as usual.)
 -- It stays put when someone is aboard, below MIN_HEALTH, or while the warp drive
 -- recharges; an alarm it couldn't answer isn't remembered, the next loss raises another.
+-- Only a loss caused by an enemy entity counts. Accidents such as exploding spoilage have no
+-- cause, one of our own (the chest) or a neutral one, and the game counts the neutral force as
+-- an enemy.
 -- Platforms and the EXCLUDED planets are ignored.
 -- UPS: no polling. quests/quests.lua's on_entity_died lets only the player force's own
 -- losses through (minus robots), and with no Warpotron on guard each costs one check. At
@@ -366,9 +363,10 @@ function M.on_loss(event)
   if not (guards and next(guards)) then return end
   local tick = game.tick
   if tick < (storage.warpotron_next_alarm or 0) then return end
-  local entity, attacker = event.entity, event.force
-  local force = entity.force
-  if not (attacker and force.is_enemy(attacker) and entity.prototype.is_building) then return end
+  local entity, cause = event.entity, event.cause
+  if not (cause and cause.valid and entity.prototype.is_building) then return end
+  local force, attacker = entity.force, cause.force
+  if attacker.name == "neutral" or not force.is_enemy(attacker) then return end
   local surface = entity.surface
   local planet  = surface.planet
   if not planet or EXCLUDED[planet.name] then return end

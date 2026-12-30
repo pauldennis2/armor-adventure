@@ -70,6 +70,22 @@ if regen then
   data:extend({intensified})
 end
 
+-- Shield Matrix: nine of the shield it is built from (prototypes/shield_matrix.lua). Set here
+-- because the MK3's numbers change after our data stage.
+do
+  local MATRIX_SHIELDS = 9
+  local shields = data.raw["energy-shield-equipment"]
+  local matrix  = shields["shield-matrix-equipment"]
+  local single  = shields["energy-shield-mk3-equipment"] or shields["energy-shield-mk2-equipment"]
+  if matrix and single then
+    local source = single.energy_source
+    matrix.max_shield_value  = single.max_shield_value * MATRIX_SHIELDS
+    matrix.energy_per_shield = single.energy_per_shield
+    matrix.energy_source.buffer_capacity  = (parse_energy(source.buffer_capacity) * MATRIX_SHIELDS) .. "J"
+    matrix.energy_source.input_flow_limit = (parse_energy(source.input_flow_limit) * MATRIX_SHIELDS) .. "W"
+  end
+end
+
 -- Pocket Dimension Generator: power = best other generator-equipment * 1.5.
 -- Scanned here so it automatically scales if other mods add stronger generators.
 local best_gen = 0

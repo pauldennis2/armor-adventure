@@ -26,6 +26,7 @@ local pocket          = require("equipment.pocket_dimension")
 local fusion_roboport = require("equipment.fusion_roboport")
 local promethium_core = require("equipment.promethium_core")
 local radiative_heater = require("equipment.radiative_heater")
+local prismatic_laser = require("equipment.prismatic_laser")
 local resistance_field_generator = require("equipment.resistance_field_generator")
 local promethium_spider = require("equipment.promethium_spider")
 local promethium_warpotron = require("equipment.promethium_warpotron")
@@ -239,6 +240,8 @@ script.on_event(defines.events.on_lua_shortcut, function(event)
     time_stopper.activate(game.players[event.player_index])
   elseif event.prototype_name == "armor-adventure-locate-spiders" then
     promethium_spider.print_locations(game.players[event.player_index])
+  elseif event.prototype_name == "armor-adventure-locate-forging-station" then
+    forging_station.print_location(game.players[event.player_index])
   end
 end)
 
@@ -246,10 +249,15 @@ script.on_event("armor-adventure-locate-spiders", function(event)
   promethium_spider.print_locations(game.players[event.player_index])
 end)
 
+script.on_event("armor-adventure-locate-forging-station", function(event)
+  forging_station.print_location(game.players[event.player_index])
+end)
+
 -- Right-click on equipment in the armor grid.
 script.on_event("armor-adventure-open-personal-beacon", function(event)
   personal_beacon.on_open_input(event)
   radiative_heater.on_toggle_input(event)
+  prismatic_laser.on_open_input(event)
 end)
 
 -- ─── GUIs ────────────────────────────────────────────────────────────────────
@@ -267,16 +275,20 @@ end)
 script.on_event(defines.events.on_gui_click, function(event)
   local player = game.players[event.player_index]
   if promethium_warpotron.on_gui_click(player, event.element) then return end
+  if prismatic_laser.on_gui_click(player, event.element) then return end
   quests.on_gui_click(player, event.element.name)
 end)
 
 script.on_event(defines.events.on_gui_switch_state_changed, personal_beacon.on_gui_switch_state_changed)
+
+script.on_event(defines.events.on_gui_selection_state_changed, prismatic_laser.on_gui_selection_state_changed)
 
 script.on_event(defines.events.on_gui_checked_state_changed, function(event)
   promethium_warpotron.on_gui_checked_state_changed(game.players[event.player_index], event.element)
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)
+  prismatic_laser.close(game.players[event.player_index])
   if event.gui_type == defines.gui_type.entity and event.entity then
     personal_beacon.on_gui_closed(game.players[event.player_index], event.entity)
     promethium_warpotron.close(game.players[event.player_index])
@@ -310,6 +322,7 @@ end)
 script.on_nth_tick(3, function()
   point_defense.on_tick_3()  -- incoming rockets (only with an enemy around)
   quests.on_tick_3()         -- Moshine train direction
+  pocket.on_tick_3()         -- on the way in or out of the pocket dimension
 end)
 
 script.on_nth_tick(60, function()

@@ -8,7 +8,15 @@ Date: 2026-12-29
     - With Cerys installed, the Personal Radiative Heater: keeps everything around you from
       freezing, without fuel or power. Higher quality heats a wider area. Right-click it in the
       armor grid to switch it on or off.
+    - With Planet Crucible installed, the Prismatic Lance: a stronger successor to the Matrix
+      Laser Defense that deals the damage type you choose. Right-click it in the equipment grid.
+    - Shortcut and hotkey (unbound by default) to locate an Armor Forging Station: prints where a
+      placed station is or, if there is none, one stored in a logistic network, with a map ping.
   Changes:
+    - Pocket dimension: entering and leaving takes half a second. With Planet Rabbasca installed, its
+      warp effect replaces the explosions. The Dimensional Safety Hatch is still instant.
+    - Promethium Warpotron: defense mode no longer answers accidents such as exploding spoilage, only
+      buildings destroyed by an enemy.
     - Personal Tesla Turret: 2 MJ per shot (was 300 kJ), range 20 (was 25).
     - Matrix Laser Defense: 350 kJ per shot (was 150 kJ).
     - Nothing can be built inside the pocket dimension until Pocket Dimension Construction is

@@ -25,4 +25,7 @@ return {
   -- Point Laser Defense: hidden for 0.9.0 (2026-12-29). Works; meant to be tied to our own
   -- planet-lumos mod later, whose theme (miniaturization) it fits.
   point_laser_defense = false,
+
+  -- Shield Matrix: built and hidden (2026-12-29). Works; not decided when it ships.
+  shield_matrix = false,
 }
