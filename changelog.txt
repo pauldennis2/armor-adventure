@@ -13,6 +13,10 @@ Date: 2026-12-29
     - Shortcut and hotkey (unbound by default) to locate an Armor Forging Station: prints where a
       placed station is or, if there is none, one stored in a logistic network, with a map ping.
   Changes:
+    - The Fulgoran depot on Aquilo no longer appears in the remote view surface list. Pocket
+      dimensions appear once Pocket Dimension Construction is researched.
+    - Planet tooltips no longer show the mod's internal properties, such as "Aquilo:" and "Spatial
+      anchoring:" with no value.
     - Pocket dimension: entering and leaving takes half a second. With Planet Rabbasca installed, its
       warp effect replaces the explosions. The Dimensional Safety Hatch is still instant.
     - Promethium Warpotron: defense mode no longer answers accidents such as exploding spoilage, only

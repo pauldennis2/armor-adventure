@@ -34,6 +34,7 @@ local battle_kit      = require("equipment.battle_kit")
 local point_defense   = require("equipment.point_defense")
 local void_exposure   = require("equipment.void_exposure")
 local armor           = require("lib.armor")
+local surface_list    = require("lib.surface_list")
 
 -- ─── Storage ─────────────────────────────────────────────────────────────────
 
@@ -94,6 +95,7 @@ script.on_configuration_changed(function()
   void_exposure.rescan()
   exploration.reveal_all_forces()
   time_stopper.redraw_all()
+  surface_list.sync()
   quests.on_configuration_changed()
   quests.refresh()
 end)
@@ -156,8 +158,15 @@ script.on_event(defines.events.on_research_finished, function(event)
   local research = event.research
   exploration.reveal(research.force)
   pocket.on_research_finished(research)
+  surface_list.on_research_changed(research)
   if mk2_perks.on_research_finished(research) then return end
   quests.refresh()
+end)
+
+-- Forces get their own surface list, and surfaces are created later than most forces.
+script.on_event({defines.events.on_surface_created, defines.events.on_force_created}, surface_list.sync)
+script.on_event(defines.events.on_research_reversed, function(event)
+  surface_list.on_research_changed(event.research)
 end)
 
 -- ─── Equipment ───────────────────────────────────────────────────────────────

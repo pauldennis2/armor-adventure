@@ -6,6 +6,7 @@
 control.lua     — hub: storage init + one registration per shared event, dispatching to modules
 lib/
   armor.lua       — worn-armor helpers (worn_grid, find_equipment, find_player_for_grid, has_tech)
+  surface_list.lua — which of our surfaces the remote view list shows
   exploration.lua — exploration mode: COVERED_TECHS and the reveal logic
 equipment/
   rules.lua            — uniqueness groups, quality gate, AFS research gate, Promethium-only hint

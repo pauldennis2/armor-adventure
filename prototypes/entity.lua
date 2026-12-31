@@ -738,6 +738,7 @@ data:extend({
     type          = "surface-property",
     name          = "pocket-magnitude",
     default_value = 0,
+    hidden        = true,
   },
   {
     -- Default 1 so normal surfaces satisfy roboport surface_conditions without explicit override.
@@ -745,6 +746,7 @@ data:extend({
     type          = "surface-property",
     name          = "pocket-construction-access",
     default_value = 1,
+    hidden        = true,
   },
 })
 
@@ -816,11 +818,12 @@ data:extend({{
 -- <planet>-native surface properties: set to 1 on their respective planets
 -- (in data-final-fixes.lua). Used by surface_conditions to restrict entity placement.
 -- Factory floors copy their planet's properties, so these work inside factories too.
+-- Hidden keeps them out of planet tooltips; surface conditions still name them.
 data:extend({
-  {type = "surface-property", name = "nauvis-native",  default_value = 0},
-  {type = "surface-property", name = "aquilo-native",  default_value = 0},
-  {type = "surface-property", name = "fulgora-native", default_value = 0},
-  {type = "surface-property", name = "gleba-native",   default_value = 0},
+  {type = "surface-property", name = "nauvis-native",  default_value = 0, hidden = true},
+  {type = "surface-property", name = "aquilo-native",  default_value = 0, hidden = true},
+  {type = "surface-property", name = "fulgora-native", default_value = 0, hidden = true},
+  {type = "surface-property", name = "gleba-native",   default_value = 0, hidden = true},
 })
 data.raw["assembling-machine"]["harvester"].surface_conditions =
   {{property = "gleba-native", min = 1}}
