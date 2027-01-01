@@ -210,7 +210,9 @@ function M.on_tick_30()
       local cooldowns  = storage.spider_roboport_cooldowns
       local next_check = cooldowns[spider.unit_number] or {}
       cooldowns[spider.unit_number] = next_check
-      run_roboports(spider.grid, spider, spider, next_check, nil)
+      run_roboports(spider.grid, spider, spider, next_check, function(quality)
+        return promethium_core.driver_boosts(spider, quality)
+      end)
     end
   end
 end

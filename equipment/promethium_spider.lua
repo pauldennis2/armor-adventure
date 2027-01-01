@@ -10,6 +10,7 @@
 -- spiders drop out the next time the registry is read.
 
 local fusion_roboport = require("equipment.fusion_roboport")
+local promethium_core = require("equipment.promethium_core")
 local print_location  = require("lib.locate")
 
 local M = {}
@@ -63,6 +64,7 @@ end
 -- it warped to another surface.
 function M.on_grid_changed(spider)
   M.register(spider)
+  promethium_core.sync_grid(spider.grid)
   fusion_roboport.sync_spider(spider)
 end
 

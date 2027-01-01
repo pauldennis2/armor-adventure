@@ -154,6 +154,11 @@ script.on_event(defines.events.on_player_changed_surface, function(event)
   quests.refresh()
 end)
 
+-- A Promethium Warpotron's equipment follows its driver's Promethium Core.
+script.on_event(defines.events.on_player_driving_changed_state, function(event)
+  promethium_core.sync_vehicle(event.entity)
+end)
+
 script.on_event(defines.events.on_research_finished, function(event)
   local research = event.research
   exploration.reveal(research.force)
@@ -179,6 +184,7 @@ local function equipment_sync(eq_name, player)
   if not player then return end
   eq_name = promethium_core.base_name(eq_name)
   if promethium_core.is_related(eq_name) then
+    promethium_core.sync_ridden(player)
     radiative_heater.sync(player)
     fusion_roboport.sync(player)
   elseif personal_beacon.is_beacon_equipment(eq_name)        then personal_beacon.sync(player)
@@ -207,7 +213,9 @@ script.on_event(defines.events.on_equipment_inserted, function(event)
   if rules.check_inserted(event) then return end
   sync_core_grid(name, grid)
   equipment_sync(name, armor.find_player_for_grid(grid))
-  local spider = promethium_spider.owner(grid)
+  -- Not for the core's own swaps: between the take and the put the fusion roboport would look
+  -- removed, and its bots would be taken away.
+  local spider = not promethium_core.swapping and promethium_spider.owner(grid)
   if spider then promethium_spider.on_grid_changed(spider) end
 end)
 
@@ -217,7 +225,7 @@ script.on_event(defines.events.on_equipment_removed, function(event)
   rules.check_removed(event)
   sync_core_grid(name, event.grid)
   equipment_sync(name, armor.find_player_for_grid(event.grid))
-  local spider = promethium_spider.owner(event.grid)
+  local spider = not promethium_core.swapping and promethium_spider.owner(event.grid)
   if spider then promethium_spider.on_grid_changed(spider) end
 end)
 

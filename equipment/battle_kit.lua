@@ -16,8 +16,8 @@
 --     it; the engine refills it from the grid.
 --   * Kinetic Reservoir: raw damage taken from enemies charges it; full, it lets go in a
 --     shockwave that hurts every enemy military target around the host. A Promethium Core of
---     its quality or better in the same grid adds the gun turret damage research bonus (so
---     never on the spiders, which can't hold a core).
+--     its quality or better in the same grid adds the gun turret damage research bonus.
+-- For the Warpotron, a core its driver wears counts as in the same grid (promethium_core.lua).
 --
 -- UPS: one call per hit on a character or one of our spiders; what the host carries is read
 -- from its grid at most once a second. Shockwaves, retargeting and image cleanup run from
@@ -96,7 +96,7 @@ local function get_kit(entity)
     kits[id] = kit
   end
   kit.refresh = tick + KIT_REFRESH
-  kit.plating, kit.mirror, kit.reservoir, kit.core = nil, nil, nil, nil
+  kit.plating, kit.mirror, kit.reservoir, kit.core = nil, nil, nil, promethium_core.lent_level(entity)
   local grid = entity.grid
   if grid then
     for _, eq in pairs(grid.equipment) do

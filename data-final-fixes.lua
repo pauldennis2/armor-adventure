@@ -518,6 +518,10 @@ do
         desc[#desc + 1] = {"armor-adventure." .. boost[2]}
       end
     end
+    local warpotron = data.raw["recipe"]["promethium-warpotron"]
+    if warpotron and not warpotron.hidden then
+      desc[#desc + 1] = {"armor-adventure.core-warpotron"}
+    end
     desc[#desc + 1] = {"armor-adventure.core-outro"}
     core_item.localised_description = desc
   end

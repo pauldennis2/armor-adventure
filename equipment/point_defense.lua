@@ -45,7 +45,8 @@ for name in pairs(prototypes.get_entity_filtered({{filter = "type", type = "proj
 end
 
 local function check_host(entity, grid)
-  local equipment, core
+  local equipment
+  local core = promethium_core.lent_level(entity)  -- a Warpotron's driver lends theirs
   for _, eq in pairs(grid.equipment) do
     if eq.name == EQUIP then equipment = eq
     elseif eq.name == promethium_core.EQUIP then core = math.max(core or 0, eq.quality.level) end

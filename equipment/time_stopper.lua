@@ -1,9 +1,10 @@
 -- Personal Time Stopper: an activated ability that speeds the player up and slows
 -- nearby enemies for a while, then goes on cooldown. Units and vehicles get a slowing
 -- sticker; turrets, which stickers don't attach to, fire at a fraction of their speed
--- (see "Turrets" below).
+-- (see "Turrets" below). A Promethium Warpotron the player rides speeds up with them.
 
 local armor = require("lib.armor")
+local WARPOTRON = require("equipment.promethium_spider").WARPOTRON_NAME
 
 local M = {}
 
@@ -95,6 +96,21 @@ local function apply_slow(player, radius)
   end
 end
 
+-- A spider vehicle's speed can't be set from script, but a sticker's vehicle modifier works on
+-- it (headless test, 2026-12-31). Renewing one restarts its timer; they don't add up.
+-- physical_vehicle: also the one they sit in while looking at the map.
+local function boost_warpotron(player)
+  local vehicle = player.physical_vehicle
+  if vehicle and vehicle.valid and vehicle.name == WARPOTRON then
+    vehicle.surface.create_entity({
+      name     = "time-stopper-vehicle-boost",
+      position = vehicle.position,
+      target   = vehicle,
+      force    = vehicle.force,
+    })
+  end
+end
+
 local function draw_aura(player, radius)
   if not (player.character and player.character.valid) then return nil end
   return rendering.draw_circle({
@@ -174,6 +190,7 @@ function M.activate(player)
   storage.time_stopper_render[player.index] = draw_aura(player, radius)
 
   apply_slow(player, radius)
+  boost_warpotron(player)
   player.set_shortcut_toggled("time-stopper-activate", true)
 end
 
@@ -185,8 +202,9 @@ function M.on_tick_60()
     if pts then
       if tick >= pts.expires then
         deactivate(player)
-      elseif player.character and player.character.valid then
-        apply_slow(player, pts.radius)
+      else
+        if player.character and player.character.valid then apply_slow(player, pts.radius) end
+        boost_warpotron(player)
       end
     end
   end

@@ -1,4 +1,15 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.10.0
+Date: 2026-12-31
+  Features:
+    - The Promethium Core you wear also boosts the equipment of a Promethium Warpotron while you are
+      in its driver's seat.
+    - The Personal Time Stopper also speeds up the Promethium Warpotron you are riding, to 2.5 times
+      its speed.
+  Bugfixes:
+    - Promethium Warpotron: defense mode no longer answers chain reactions, such as Planet Crucible's
+      unstable hydrogen setting off more of it. 0.9.0 only ignored the first explosion.
+---------------------------------------------------------------------------------------------------
 Version: 0.9.0
 Date: 2026-12-29
   Features:

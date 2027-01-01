@@ -308,9 +308,11 @@ end
 -- spot, and then stays. (Warping back by hand lands where it left from, as usual.)
 -- It stays put when someone is aboard, below MIN_HEALTH, or while the warp drive
 -- recharges; an alarm it couldn't answer isn't remembered, the next loss raises another.
--- Only a loss caused by an enemy entity counts. Accidents such as exploding spoilage have no
--- cause, one of our own (the chest) or a neutral one, and the game counts the neutral force as
--- an enemy.
+-- Only a loss caused by an enemy entity that can attack (ATTACKER_TYPES) counts. The enemy
+-- force alone proves nothing: when Planet Crucible's unstable hydrogen spoils, the first blast
+-- is neutral (which the game counts as an enemy), but each container it destroys sets off
+-- another, created by script without a force, and those default to "enemy". Their cause is a
+-- temporary-container (headless test, 2026-12-31).
 -- Platforms and the EXCLUDED planets are ignored.
 -- UPS: no polling. quests/quests.lua's on_entity_died lets only the player force's own
 -- losses through (minus robots), and with no Warpotron on guard each costs one check. At
@@ -332,6 +334,13 @@ function M.on_gui_checked_state_changed(player, element)
   local spider = player.opened_gui_type == defines.gui_type.entity and player.opened
   if spider and spider.valid and spider.name == NAME then M.set_guard(spider, element.state) end
 end
+
+local ATTACKER_TYPES = {
+  ["unit"] = true, ["spider-unit"] = true, ["segmented-unit"] = true, ["segment"] = true,
+  ["turret"] = true, ["ammo-turret"] = true, ["electric-turret"] = true, ["fluid-turret"] = true,
+  ["artillery-turret"] = true, ["artillery-wagon"] = true, ["land-mine"] = true,
+  ["combat-robot"] = true, ["character"] = true, ["car"] = true, ["spider-vehicle"] = true,
+}
 
 local function is_close(a, b)
   local dx, dy = a.x - b.x, a.y - b.y
@@ -364,7 +373,7 @@ function M.on_loss(event)
   local tick = game.tick
   if tick < (storage.warpotron_next_alarm or 0) then return end
   local entity, cause = event.entity, event.cause
-  if not (cause and cause.valid and entity.prototype.is_building) then return end
+  if not (cause and cause.valid and ATTACKER_TYPES[cause.type] and entity.prototype.is_building) then return end
   local force, attacker = entity.force, cause.force
   if attacker.name == "neutral" or not force.is_enemy(attacker) then return end
   local surface = entity.surface

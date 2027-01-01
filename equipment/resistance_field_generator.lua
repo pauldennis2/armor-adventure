@@ -3,7 +3,8 @@
 -- Weakens crowd-control stickers on the wearer: a slow is made 10/20/30/40/50% weaker by
 -- quality, +20 points with a Promethium Core of the generator's quality or better. Duration
 -- is unchanged. A stun becomes a heavy slow. In a Promethium Spidertron / Warpotron grid it
--- protects the spider instead (vehicle slows included), without the core bonus.
+-- protects the spider instead (vehicle slows included), with the core bonus only from a core
+-- the Warpotron's driver wears.
 --
 -- Event-driven, no polling: data-final-fixes.lua sets trigger_created_entity on every
 -- create-sticker effect that applies a CC sticker, so the engine raises
@@ -39,10 +40,13 @@ local function is_cc(name)
   return cc_stickers[name]
 end
 
--- player is nil for a spider: the Promethium Core doesn't fit its grid, so no core bonus.
-local function reduction_pct(player, quality)
+-- player is nil for a spider: its grid can't hold a core, but a driver may lend one.
+local function reduction_pct(target, player, quality)
   local pct = REDUCTION[quality.level] or MAX
-  if player and promethium_core.boosts(player, quality) then pct = pct + CORE_BONUS end
+  local boosted
+  if player then boosted = promethium_core.boosts(player, quality)
+  else boosted = promethium_core.driver_boosts(target, quality) end
+  if boosted then pct = pct + CORE_BONUS end
   return pct
 end
 
@@ -70,7 +74,7 @@ function M.on_trigger_created_entity(event)
   local eq, player = find_generator(target)
   if not eq then return end
 
-  local copy_name = base .. "-cc-reduced-" .. reduction_pct(player, eq.quality)
+  local copy_name = base .. "-cc-reduced-" .. reduction_pct(target, player, eq.quality)
   if not prototypes.entity[copy_name] then return end
 
   local prefix = base .. "-cc-reduced-"

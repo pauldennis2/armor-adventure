@@ -12,15 +12,18 @@ local NAME     = "promethium-spidertron"
 local GRID     = NAME .. "-equipment-grid"
 local CATEGORY = "armor-adventure-spider"
 
--- Equipment allowed in the spider. The Promethium Core's "-intensified" copies are left
--- out: the core itself isn't allowed, so they never appear in this grid.
+-- Equipment allowed in the spider. The core itself isn't allowed, but its
+-- "-intensified" copies are: a core worn by the Warpotron's driver swaps them in. (The
+-- plating's copy gets the category with the plating's, in data-final-fixes.lua.)
 local WHITELIST = {
   "regenerative-plating",
   "personal-tesla-turret",
+  "personal-tesla-turret-intensified",
   "personal-combat-roboport",
   "personal-combat-roboport-distractor",
   "personal-combat-roboport-destroyer",
   "personal-fusion-roboport-equipment",  -- Vesta only
+  "personal-fusion-roboport-equipment-intensified",
   "resistance-field-generator-equipment",
   "matrix-laser-defense-equipment",
   "shield-matrix-equipment",

@@ -351,7 +351,18 @@ ts_slow.name                     = "time-stopper-slow"
 ts_slow.duration_in_ticks        = 180
 ts_slow.target_movement_modifier = 0.1
 ts_slow.vehicle_speed_modifier   = 0.1
-data:extend({ts_slow})
+
+-- The opposite, for the Promethium Warpotron its user rides: 2.5x speed, like the user's own on
+-- foot. Renewed every 60 ticks (equipment/time_stopper.lua), so it outlasts the time stop by
+-- 10 ticks at most.
+data:extend({ts_slow, {
+  type                   = "sticker",
+  name                   = "time-stopper-vehicle-boost",
+  flags                  = {"not-on-map"},
+  hidden                 = true,
+  duration_in_ticks      = 70,
+  vehicle_speed_modifier = 2.5,
+}})
 
 -- Simulac Mobile Fortress: scaled-up blue tank vehicle used as a Castra boss.
 -- Not gated on castra-prime because the vanilla tank prototype is always present.
