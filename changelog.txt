@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.10.1
+Date: 2027-01-01
+  Changes:
+    - Pocket dimension: smoother entry and exit. The room is made during the warp smoke instead of all
+      at once on the jump, the destination is drawn in a tiny view in the corner of the screen so its
+      textures are loaded in time, and later visits skip rechecking the whole floor.
+---------------------------------------------------------------------------------------------------
 Version: 0.10.0
 Date: 2026-12-31
   Features:

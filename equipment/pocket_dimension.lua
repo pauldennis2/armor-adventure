@@ -78,6 +78,8 @@ end
 -- reached or walked on there. Inside, only void/old/marker tiles become floor;
 -- any floor the player placed is left alone. While construction is locked, the whole floor is
 -- the locked kind instead, player-placed floor included; buildings already there stay.
+-- Skipped, but for the exit marker, when quality and research are the same as last time
+-- (storage.pocket_area: surface index -> what it was last set to).
 -- Shrinking the area (entering with a lower-quality PDG) destroys whatever stands
 -- outside the new boundary: accepted, since players should only ever upgrade.
 -- A 2-tile gap in the south boundary at x = -1..0 is the walk-out exit.
@@ -86,6 +88,16 @@ local function apply_pocket_area(surface, q_level, unlocked)
   local HQ = quality_to_half(q_level)
   local floor  = unlocked and PD_FLOOR or PD_FLOOR_LOCKED
   local marker = unlocked and PD_MARKER or PD_MARKER_LOCKED
+  storage.pocket_area = storage.pocket_area or {}
+  local state = HQ .. (unlocked and "-open" or "-locked")
+  if storage.pocket_area[surface.index] == state then
+    for x = -1, 0 do
+      if surface.get_tile(x, HQ - 1).name ~= marker then
+        surface.set_tiles({{name = marker, position = {x, HQ - 1}}}, true, false)
+      end
+    end
+    return
+  end
   local tiles, void = {}, {}
   for x = -(H + 2), H + 1 do
     for y = -(H + 1), H do
@@ -111,7 +123,7 @@ local function apply_pocket_area(surface, q_level, unlocked)
   -- Not removing what collides: the locked floor collides with every building.
   if #tiles > 0 then surface.set_tiles(tiles, true, false) end
   fill_pocket_void(surface)
-  return HQ
+  storage.pocket_area[surface.index] = state
 end
 
 -- Reads the character's armor, not the player's: in remote view, player.get_inventory
@@ -153,13 +165,24 @@ local function is_pocket_dim_surface(surface)
   return surface.name:match("^pocket%-dimension%-%d+$") ~= nil
 end
 
-local function setup_pocket_surface(surface)
-  local H = PD_HALF
+-- A new room is made in steps, so the work can be spread over the warp smoke: the chunks around
+-- it a row at a time, then the floor, walls and chests (set_tiles needs generated chunks).
+-- storage.pocket_setup: surface index -> next chunk row, while the room is unfinished.
+local SETUP_RADIUS = 3  -- chunks around the centre
 
-  -- set_tiles only works on already-generated chunks. Force-generate the
-  -- 4×4 chunk area that covers our ±(H+2) tile boundary before writing tiles.
-  surface.request_to_generate_chunks({0, 0}, 3)
-  surface.force_generate_chunk_requests()
+-- Does the next step. Returns true once the room is finished.
+local function setup_step(surface)
+  local H   = PD_HALF
+  local row = storage.pocket_setup and storage.pocket_setup[surface.index]
+  if not row then return true end
+  if row <= SETUP_RADIUS then
+    for cx = -SETUP_RADIUS, SETUP_RADIUS do
+      surface.request_to_generate_chunks({cx * 32 + 16, row * 32 + 16}, 0)
+    end
+    surface.force_generate_chunk_requests()
+    storage.pocket_setup[surface.index] = row + 1
+    return false
+  end
 
   local tiles = {}
 
@@ -198,24 +221,34 @@ local function setup_pocket_surface(surface)
   for _, tier in ipairs(PD_CHEST_TIERS) do
     surface.create_entity({name = PD_CHEST, position = tier.pos, quality = tier.quality, force = "player"})
   end
+  storage.pocket_setup[surface.index] = nil
+  return true
+end
+
+-- An empty surface, for setup_step to turn into a room.
+local function create_pocket_surface(player)
+  local surface = game.create_surface(pocket_surface_name(player), {
+    peaceful_mode = true,
+    -- Suppress all resource, decorative, and tile autoplace so the surface
+    -- generates clean rather than inheriting planetary terrain.
+    autoplace_settings = {
+      entity    = {treat_missing_as_default = false, settings = {}},
+      decorative = {treat_missing_as_default = false, settings = {}},
+      tile      = {treat_missing_as_default = false, settings = {}},
+    },
+    cliff_settings = {cliff_elevation_0 = 1024, cliff_elevation_interval = 1024},
+  })
+  storage.pocket_setup = storage.pocket_setup or {}
+  storage.pocket_setup[surface.index] = -SETUP_RADIUS
+  -- The game reuses the indexes of deleted surfaces.
+  if storage.pocket_area then storage.pocket_area[surface.index] = nil end
+  return surface
 end
 
 local function get_or_create_pocket_surface(player)
-  local name = pocket_surface_name(player)
-  local surface = game.surfaces[name]
-  if not surface then
-    surface = game.create_surface(name, {
-      peaceful_mode = true,
-      -- Suppress all resource, decorative, and tile autoplace so the surface
-      -- generates clean rather than inheriting planetary terrain.
-      autoplace_settings = {
-        entity    = {treat_missing_as_default = false, settings = {}},
-        decorative = {treat_missing_as_default = false, settings = {}},
-        tile      = {treat_missing_as_default = false, settings = {}},
-      },
-      cliff_settings = {cliff_elevation_0 = 1024, cliff_elevation_interval = 1024},
-    })
-    setup_pocket_surface(surface)
+  local surface = game.surfaces[pocket_surface_name(player)] or create_pocket_surface(player)
+  if storage.pocket_setup and storage.pocket_setup[surface.index] then
+    repeat until setup_step(surface)
   else
     -- Migrate if chests are missing or are the old normal-quality configuration.
     local chests = surface.find_entities_filtered({name = PD_CHEST})
@@ -290,6 +323,24 @@ local function exit_pocket_dimension(player)
   player.set_shortcut_toggled("pocket-dimension-toggle", false)
 end
 
+-- A tiny view of the destination in the corner of the screen during the smoke. Drawing it makes
+-- the game load the textures there before the jump rather than after it, which matters when
+-- video memory is nearly full.
+local PRELOAD_CAMERA = "armor-adventure-pocket-preload"
+
+local function close_preload_camera(player)
+  local camera = player.gui.screen[PRELOAD_CAMERA]
+  if camera then camera.destroy() end
+end
+
+local function open_preload_camera(player, surface, position)
+  close_preload_camera(player)
+  local camera = player.gui.screen.add{type = "camera", name = PRELOAD_CAMERA,
+    position = position, surface_index = surface.index, zoom = 0.06, ignored_by_interaction = true}
+  camera.style.width  = 64
+  camera.style.height = 64
+end
+
 -- Can the player go in? Tells them why not.
 local function may_enter(player)
   if not player.character or is_in_pocket_dimension(player) then return false end
@@ -343,7 +394,8 @@ function M.emergency_enter(player)
   return is_in_pocket_dimension(player)
 end
 
--- Starts the way in or out: smoke now, the jump WARP_DELAY ticks later, by M.on_tick_3.
+-- Starts the way in or out: smoke now, the jump WARP_DELAY ticks later, by M.on_tick_3. Until
+-- then the destination is made ready.
 -- storage.pocket_pending: player_index -> {entering, due}.
 local function begin(player, entering)
   local pending = storage.pocket_pending or {}
@@ -358,6 +410,13 @@ local function begin(player, entering)
   player.exit_remote_view()
   pending[player.index] = {entering = entering, due = game.tick + WARP_DELAY}
   smoke_on(player)
+  if entering then
+    local surface = game.surfaces[pocket_surface_name(player)] or create_pocket_surface(player)
+    open_preload_camera(player, surface, {0, quality_to_half(get_pdg_quality_level(player)) - 4})
+  else
+    local ret = storage.pocket_dim_return[player.index]
+    if ret and ret.surface.valid then open_preload_camera(player, ret.surface, ret.position) end
+  end
 end
 
 -- From control.lua's existing 3-tick handler: one next() check while nobody is on the way.
@@ -366,14 +425,26 @@ function M.on_tick_3()
   local pending = storage.pocket_pending
   if not (pending and next(pending)) then return end
   for player_index, job in pairs(pending) do
+    local player = game.get_player(player_index)
     if game.tick >= job.due then
       pending[player_index] = nil
-      local player = game.get_player(player_index)
+      if player then close_preload_camera(player) end
       if player and player.character then
         if job.entering then enter_pocket_dimension(player) else exit_pocket_dimension(player) end
       end
+    elseif job.entering and player and player.character then
+      -- A new room: one step each time, then its area.
+      local surface = game.surfaces[pocket_surface_name(player)]
+      if surface and storage.pocket_setup and storage.pocket_setup[surface.index] and setup_step(surface) then
+        apply_pocket_area(surface, get_pdg_quality_level(player), construction_unlocked(player.force))
+      end
     end
   end
+end
+
+-- Mods changed, and maybe the tiles with them: check every room in full on the next visit.
+function M.on_configuration_changed()
+  storage.pocket_area = nil
 end
 
 -- Hotkey and shortcut button.
